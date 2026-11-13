@@ -1,26 +1,213 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "leaflet/dist/leaflet.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Light theme only. "Golden hour on campus". */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Brand tokens (spec section 11) */
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sand: var(--sand);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-cypress: var(--cypress);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-deep: var(--terracotta-deep);
+  --color-sun: var(--sun);
+  --color-danger: var(--danger);
+
+  /* shadcn semantic tokens mapped onto the brand tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Heatmap scale, nobody free to everyone free */
+  --color-heat-0: #f3ecdf;
+  --color-heat-1: #d5e0d2;
+  --color-heat-2: #a9c4b4;
+  --color-heat-3: #6e9a88;
+  --color-heat-4: #2f5d50;
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4); /* 16px: cards */
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-card:
+    0 1px 2px rgba(30, 42, 38, 0.06), 0 8px 24px rgba(30, 42, 38, 0.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --paper: #fbf7ef;
+  --surface: #ffffff;
+  --sand: #f3ecdf;
+  --line: #e4dacA;
+  --ink: #1e2a26;
+  --cypress: #2f5d50;
+  --terracotta: #d9673f;
+  /* Concept terracotta, for fills that carry white text and accent text on paper (4.5:1) */
+  --terracotta-deep: #c2552d;
+  --sun: #f2b84b;
+  --danger: #b5412f;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--cypress);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sand);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sand);
+  /* Spec muted text is #6B7570; nudged a hair darker so it holds 4.5:1 on paper */
+  --muted-foreground: #67716c;
+  --accent: var(--sand);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--cypress);
+  --chart-1: var(--cypress);
+  --chart-2: var(--terracotta);
+  --chart-3: var(--sun);
+  --chart-4: #4b7bb5;
+  --chart-5: #8c5fa8;
+  /* 16px card radius = radius-xl = 1.4 x radius */
+  --radius: 0.7143rem;
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--cypress);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--sand);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--cypress);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Page titles: 28px on phones, 36px on desktop */
+.page-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 1024px) {
+  .page-title {
+    font-size: 2.25rem;
+  }
+}
+
+/* Soft card depth from the spec */
+.card-surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+/* Map: sit the OSM tiles inside the palette */
+.leaflet-tile-pane {
+  filter: saturate(0.7) sepia(0.15);
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--sand);
+  /* contain Leaflet's internal z-indexes so sheets and dialogs sit above the map */
+  isolation: isolate;
+  z-index: 0;
+}
+.hangtime-marker {
+  background: transparent;
+  border: 0;
+}
+
+/* The painting grid must not scroll the page while a finger drags on it */
+.paint-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Respect iOS home-indicator inset under the tab bar */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

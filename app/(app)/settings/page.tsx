@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { AdminPanel } from "@/components/settings/AdminPanel";
+import { SettingsForm } from "@/components/settings/SettingsForm";
+import { requireMember } from "@/lib/auth";
+import { getGroup, getHomes, getInviteCode, getMembers } from "@/lib/data";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default async function SettingsPage() {
+  const { userId, profile } = await requireMember("/settings");
+  const [group, homes, members, inviteCode] = await Promise.all([
+    getGroup(),
+    getHomes(),
+    profile.is_admin ? getMembers() : Promise.resolve([]),
+    profile.is_admin ? getInviteCode() : Promise.resolve(null),
+  ]);
+  const myHome = homes.find((h) => h.user_id === userId) ?? null;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="page-title">Settings</h1>
+      <SettingsForm
+        initialName={profile.display_name}
+        initialShare={profile.share_details}
+        initialHome={myHome ? { label: myHome.label, lat: myHome.lat, lng: myHome.lng } : null}
+        mapCenter={{ lat: group.center_lat, lng: group.center_lng }}
+        mapZoom={group.default_zoom}
+      />
+      {profile.is_admin && (
+        <AdminPanel
+          initialCode={inviteCode}
+          meId={userId}
+          members={members.map((m) => ({
+            id: m.id,
+            name: m.display_name,
+            color: m.color,
+            isAdmin: m.is_admin,
+          }))}
+        />
+      )}
+    </div>
+  );
+}

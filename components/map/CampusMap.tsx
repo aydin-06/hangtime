@@ -1,0 +1,295 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import { MapContainer, Marker, TileLayer, ZoomControl } from "react-leaflet";
+import L, { type Map as LeafletMap } from "leaflet";
+import { Home as HomeIcon, MapPin, Plus } from "lucide-react";
+import { CenterCrosshair, MapBridge, PickBar } from "./PickMode";
+import { OSM_ATTRIBUTION, OSM_URL } from "./PickMap";
+import { PlaceCard } from "./PlaceCard";
+import { PlaceForm } from "./PlaceForm";
+import { CategoryIcon, homeMarkerHtml, placeMarkerHtml } from "./icons";
+import { Button } from "@/components/ui/button";
+import { CATEGORIES } from "@/lib/places";
+import { walkMinutes } from "@/lib/geo";
+import { cn } from "@/lib/utils";
+import type { Home, Place, PlaceCategory } from "@/lib/types";
+
+type MemberLite = { id: string; name: string; color: string };
+
+export default function CampusMap({
+  center,
+  zoom,
+  initialPlaces,
+  homes,
+  members,
+  meId,
+  isAdmin,
+  focusPlaceId,
+}: {
+  center: { lat: number; lng: number };
+  zoom: number;
+  initialPlaces: Place[];
+  homes: Home[];
+  members: MemberLite[];
+  meId: string;
+  isAdmin: boolean;
+  focusPlaceId?: string;
+}) {
+  const [map, setMap] = useState<LeafletMap | null>(null);
+  const onMap = useCallback((m: LeafletMap) => setMap(m), []);
+
+  const [places, setPlaces] = useState(initialPlaces);
+  const [showPlaces, setShowPlaces] = useState(true);
+  const [showHomes, setShowHomes] = useState(true);
+  const [activeCats, setActiveCats] = useState<PlaceCategory[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(focusPlaceId ?? null);
+  const [selectedHome, setSelectedHome] = useState<string | null>(null);
+
+  const [picking, setPicking] = useState(false);
+  const [pickedAt, setPickedAt] = useState<{ lat: number; lng: number } | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Place | null>(null);
+
+  const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const selected = places.find((p) => p.id === selectedId) ?? null;
+  const myHome = homes.find((h) => h.user_id === meId) ?? null;
+
+  const visiblePlaces = useMemo(
+    () =>
+      showPlaces
+        ? places.filter((p) => activeCats.length === 0 || activeCats.includes(p.category))
+        : [],
+    [places, showPlaces, activeCats],
+  );
+
+  const placeIcons = useMemo(() => {
+    const out = new Map<string, L.DivIcon>();
+    for (const p of visiblePlaces) {
+      const isSel = p.id === selectedId;
+      out.set(
+        p.id,
+        L.divIcon({
+          className: "hangtime-marker",
+          html: placeMarkerHtml(p.category, isSel, p.name),
+          iconSize: isSel ? [44, 44] : [36, 36],
+          iconAnchor: isSel ? [22, 22] : [18, 18],
+        }),
+      );
+    }
+    return out;
+  }, [visiblePlaces, selectedId]);
+
+  function toggleCat(c: PlaceCategory) {
+    setActiveCats((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
+  }
+
+  const selectedHomeData = homes.find((h) => h.user_id === selectedHome) ?? null;
+  const selectedHomeMember = selectedHomeData ? memberById.get(selectedHomeData.user_id) : null;
+
+  return (
+    <div className="relative h-full w-full">
+      <MapContainer
+        center={[center.lat, center.lng]}
+        zoom={zoom}
+        zoomControl={false}
+        className="h-full w-full"
+        scrollWheelZoom
+      >
+        <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxZoom={19} />
+        <ZoomControl position="bottomright" />
+        <MapBridge onMap={onMap} />
+
+        {visiblePlaces.map((p) => (
+          <Marker
+            key={p.id}
+            position={[p.lat, p.lng]}
+            icon={placeIcons.get(p.id)}
+            title={p.name}
+            eventHandlers={{
+              click: () => {
+                if (picking) return;
+                setSelectedId(p.id);
+                setSelectedHome(null);
+                map?.panTo([p.lat, p.lng]);
+              },
+            }}
+          />
+        ))}
+
+        {showHomes &&
+          homes.map((h) => {
+            const m = memberById.get(h.user_id);
+            if (!m) return null;
+            return (
+              <Marker
+                key={h.user_id}
+                position={[h.lat, h.lng]}
+                title={`${m.name}'s home`}
+                icon={L.divIcon({
+                  className: "hangtime-marker",
+                  html: homeMarkerHtml(m.name, m.color),
+                  iconSize: [34, 34],
+                  iconAnchor: [17, 17],
+                })}
+                eventHandlers={{
+                  click: () => {
+                    if (picking) return;
+                    setSelectedHome(h.user_id);
+                    setSelectedId(null);
+                  },
+                }}
+              />
+            );
+          })}
+      </MapContainer>
+
+      {/* Top controls */}
+      <div className="absolute inset-x-0 top-0 z-10 space-y-2 p-3">
+        <div className="flex items-center gap-2">
+          <Chip active={showPlaces} onClick={() => setShowPlaces((v) => !v)}>
+            <MapPin className="size-4" aria-hidden /> Places
+          </Chip>
+          <Chip active={showHomes} onClick={() => setShowHomes((v) => !v)}>
+            <HomeIcon className="size-4" aria-hidden /> Homes
+          </Chip>
+          <Button
+            type="button"
+            className="ml-auto bg-terracotta-deep text-white shadow-[0_2px_8px_rgba(30,42,38,.18)] hover:bg-terracotta-deep/90"
+            onClick={() => {
+              setSelectedId(null);
+              setSelectedHome(null);
+              setPicking(true);
+            }}
+            disabled={picking}
+          >
+            <Plus /> Add place
+          </Button>
+        </div>
+        {showPlaces && (
+          <div
+            className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]"
+            role="group"
+            aria-label="Filter places by category"
+          >
+            {CATEGORIES.map((c) => (
+              <Chip key={c.value} active={activeCats.includes(c.value)} onClick={() => toggleCat(c.value)}>
+                <CategoryIcon category={c.value} className="size-4" /> {c.label}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Empty state */}
+      {places.length === 0 && !picking && (
+        <div className="pointer-events-none absolute inset-x-3 top-1/3 z-10 flex justify-center">
+          <div className="card-surface pointer-events-auto max-w-xs p-4 text-center">
+            <p className="font-display text-lg">Add the first spot</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pin the places your group actually goes: a coffee spot, a study room, a favorite lawn.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Pick mode */}
+      {picking && (
+        <>
+          <CenterCrosshair />
+          <PickBar
+            hint="Pan the map to position the crosshair over the spot."
+            onCancel={() => setPicking(false)}
+            onUse={() => {
+              if (!map) return;
+              const c = map.getCenter();
+              setPickedAt({ lat: c.lat, lng: c.lng });
+              setEditing(null);
+              setPicking(false);
+              setFormOpen(true);
+            }}
+          />
+        </>
+      )}
+
+      {/* Selected place or home */}
+      {!picking && selected && (
+        <div className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-lg">
+          <PlaceCard
+            place={selected}
+            canEdit={selected.created_by === meId || isAdmin}
+            walk={myHome ? walkMinutes(myHome, selected) : null}
+            onClose={() => setSelectedId(null)}
+            onEdit={() => {
+              setEditing(selected);
+              setFormOpen(true);
+            }}
+          />
+        </div>
+      )}
+      {!picking && selectedHomeData && selectedHomeMember && (
+        <div className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-sm">
+          <div className="card-surface flex items-center gap-3 p-4">
+            <span
+              className="flex size-10 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white"
+              style={{ background: selectedHomeMember.color }}
+              aria-hidden
+            >
+              {selectedHomeMember.name.charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{selectedHomeMember.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{selectedHomeData.label}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedHome(null)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <PlaceForm
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        place={editing}
+        location={pickedAt}
+        onSaved={(p) => {
+          setPlaces((prev) =>
+            prev.some((x) => x.id === p.id) ? prev.map((x) => (x.id === p.id ? p : x)) : [...prev, p],
+          );
+          setSelectedId(p.id);
+        }}
+        onDeleted={(id) => {
+          setPlaces((prev) => prev.filter((x) => x.id !== id));
+          setSelectedId(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold shadow-[0_2px_8px_rgba(30,42,38,.14)] transition-colors duration-150",
+        active
+          ? "border-cypress bg-cypress text-white"
+          : "border-line bg-surface text-muted-foreground hover:bg-sand",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
