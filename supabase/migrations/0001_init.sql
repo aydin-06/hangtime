@@ -110,6 +110,9 @@ create index busy_blocks_user_idx on busy_blocks (user_id);
 create index conflicts_user_starts_idx on conflicts (user_id, starts_at);
 create index plans_starts_idx on plans (starts_at);
 create index plan_rsvps_user_idx on plan_rsvps (user_id);
+create index places_created_by_idx on places (created_by);
+create index plans_place_idx on plans (place_id);
+create index plans_created_by_idx on plans (created_by);
 
 -- ---------------------------------------------------------------------------
 -- 2. Helper functions
@@ -344,6 +347,31 @@ for each row execute function plan_after_min_in_change();
 -- 4. Row-level security
 -- ---------------------------------------------------------------------------
 
+-- ---------------------------------------------------------------------------
+-- 4a. Table privileges (explicit, so this works whether or not the project's
+--     Data API auto-exposes new tables). Row-level security below decides rows.
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+
+revoke all on group_settings, profiles, busy_blocks, conflicts, homes, places,
+  plans, plan_rsvps, chat_usage from anon, authenticated;
+
+-- anon can only attempt reads, and no policy lets it see any row.
+grant select on group_settings, profiles, busy_blocks, conflicts, homes, places,
+  plans, plan_rsvps, chat_usage to anon;
+
+grant select on group_settings to authenticated;                    -- admins only, via RLS
+grant select on profiles to authenticated;
+grant update (display_name, color, share_details) on profiles to authenticated;
+grant select, insert, update, delete on busy_blocks, conflicts, homes, places,
+  plans, plan_rsvps to authenticated;
+grant select on chat_usage to authenticated;                        -- writes go through bump_chat_usage()
+
+-- ---------------------------------------------------------------------------
+-- 4b. Row-level security
+-- ---------------------------------------------------------------------------
+
 alter table group_settings enable row level security;
 alter table profiles       enable row level security;
 alter table busy_blocks    enable row level security;
@@ -361,9 +389,9 @@ create policy group_settings_admin_select on group_settings
 
 -- profiles: members read; users edit their own row. is_admin is never client-writable.
 create policy profiles_select on profiles
-  for select to authenticated using (id = auth.uid() or is_member());
+  for select to authenticated using (id = (select auth.uid()) or is_member());
 create policy profiles_update_own on profiles
-  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+  for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 revoke insert, delete, update on profiles from authenticated, anon;
 grant update (display_name, color, share_details) on profiles to authenticated;
@@ -371,45 +399,52 @@ grant update (display_name, color, share_details) on profiles to authenticated;
 -- busy_blocks / conflicts: own rows only. Everyone else reads through the views.
 create policy busy_blocks_own on busy_blocks
   for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy conflicts_own on conflicts
   for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- homes: members read, own row write
 create policy homes_select on homes
   for select to authenticated using (is_member());
-create policy homes_write_own on homes
-  for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid() and is_member());
+create policy homes_insert_own on homes
+  for insert to authenticated
+  with check (user_id = (select auth.uid()) and is_member());
+create policy homes_update_own on homes
+  for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+create policy homes_delete_own on homes
+  for delete to authenticated
+  using (user_id = (select auth.uid()));
 
 -- places: members read and insert; creator or admin edits and deletes
 create policy places_select on places
   for select to authenticated using (is_member());
 create policy places_insert on places
   for insert to authenticated
-  with check (is_member() and created_by = auth.uid());
+  with check (is_member() and created_by = (select auth.uid()));
 create policy places_update on places
   for update to authenticated
-  using (created_by = auth.uid() or is_admin())
-  with check (created_by = auth.uid() or is_admin());
+  using (created_by = (select auth.uid()) or is_admin())
+  with check (created_by = (select auth.uid()) or is_admin());
 create policy places_delete on places
   for delete to authenticated
-  using (created_by = auth.uid() or is_admin());
+  using (created_by = (select auth.uid()) or is_admin());
 
 -- plans: members read and insert; creator or admin edits and deletes
 create policy plans_select on plans
   for select to authenticated using (is_member());
 create policy plans_insert on plans
   for insert to authenticated
-  with check (is_member() and created_by = auth.uid());
+  with check (is_member() and created_by = (select auth.uid()));
 create policy plans_update on plans
   for update to authenticated
-  using (created_by = auth.uid() or is_admin())
-  with check (created_by = auth.uid() or is_admin());
+  using (created_by = (select auth.uid()) or is_admin())
+  with check (created_by = (select auth.uid()) or is_admin());
 create policy plans_delete on plans
   for delete to authenticated
-  using (created_by = auth.uid() or is_admin());
+  using (created_by = (select auth.uid()) or is_admin());
 
 -- plan_rsvps: members read; own row write, only while the plan is open
 create policy plan_rsvps_select on plan_rsvps
@@ -417,25 +452,25 @@ create policy plan_rsvps_select on plan_rsvps
 create policy plan_rsvps_insert on plan_rsvps
   for insert to authenticated
   with check (
-    user_id = auth.uid() and is_member()
+    user_id = (select auth.uid()) and is_member()
     and exists (select 1 from plans p
                 where p.id = plan_id and p.starts_at > now() and p.status <> 'cancelled')
   );
 create policy plan_rsvps_update on plan_rsvps
   for update to authenticated
-  using (user_id = auth.uid())
+  using (user_id = (select auth.uid()))
   with check (
-    user_id = auth.uid()
+    user_id = (select auth.uid())
     and exists (select 1 from plans p
                 where p.id = plan_id and p.starts_at > now() and p.status <> 'cancelled')
   );
 create policy plan_rsvps_delete on plan_rsvps
   for delete to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
 -- chat_usage: read own row; writes only through bump_chat_usage()
 create policy chat_usage_select_own on chat_usage
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 revoke insert, update, delete on chat_usage from authenticated, anon;
 
 -- ---------------------------------------------------------------------------
@@ -476,6 +511,7 @@ create view group_conflicts with (security_barrier = true) as
 -- Views are read-only for clients.
 revoke insert, update, delete, truncate on group_public, group_busy_blocks, group_conflicts
   from anon, authenticated;
+revoke select on group_public, group_busy_blocks, group_conflicts from anon;
 grant select on group_public, group_busy_blocks, group_conflicts to authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -490,6 +526,10 @@ revoke all on function remove_member(uuid) from public, anon;
 revoke all on function bump_chat_usage() from public, anon;
 revoke all on function replace_busy_blocks(smallint[], jsonb) from public, anon;
 revoke all on function confirm_plan_if_ready(uuid) from public, anon, authenticated;
+
+revoke all on function plan_rsvp_after_write() from public, anon, authenticated;
+revoke all on function plan_after_insert() from public, anon, authenticated;
+revoke all on function plan_after_min_in_change() from public, anon, authenticated;
 
 grant execute on function is_member() to authenticated;
 grant execute on function is_admin() to authenticated;

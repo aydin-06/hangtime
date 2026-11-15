@@ -42,3 +42,6 @@ next-env.d.ts
 
 # keep the template tracked
 !.env.example
+
+# Supabase CLI local state
+supabase/.temp
