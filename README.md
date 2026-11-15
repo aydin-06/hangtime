@@ -58,7 +58,7 @@ Push to GitHub and import the repo in Vercel (or run `vercel --prod`). Set `NEXT
 3. You land on `/join`. Enter the code and your name. **The first member becomes the admin.**
 4. From **Settings**, admins can copy or rotate the invite code and remove members. Share the code with each friend.
 
-> **Email deliverability.** Supabase's built-in email sender is rate-limited and meant for testing. If magic-link emails stop arriving, configure your own provider under **Authentication → SMTP Settings** (custom SMTP).
+> **Email deliverability.** Supabase's built-in email sender is for testing only. It is rate-limited, and **it only delivers to the email addresses of your Supabase organization's team members** (other addresses fail with `email_address_not_authorized`). So before friends can sign in you must configure your own provider under **Authentication → SMTP Settings** (custom SMTP, for example Resend or Postmark), and then raise the email rate limit under **Authentication → Rate Limits**.
 
 #### Magic links on phones
 
