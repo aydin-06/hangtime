@@ -225,3 +225,15 @@ export type TripChangeRequest = {
   reviewed_at: string | null;
   review_note: string | null;
 };
+
+export type SuggestionStatus = "new" | "planned" | "done" | "declined";
+
+export type Suggestion = {
+  id: string;
+  body: string;
+  status: SuggestionStatus;
+  admin_note: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};

@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronRight, Lightbulb } from "lucide-react";
 import { AdminPanel } from "@/components/settings/AdminPanel";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { requireMember } from "@/lib/auth";
-import { getGroup, getHomes, getInviteCode, getMediaUsage, getMembers } from "@/lib/data";
+import { countNewSuggestions, getGroup, getHomes, getInviteCode, getMediaUsage, getMembers } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, profile } = await requireMember("/settings");
-  const [group, homes, members, inviteCode, storageBytes] = await Promise.all([
+  const [group, homes, members, inviteCode, storageBytes, newSuggestions] = await Promise.all([
     getGroup(),
     getHomes(),
     getMembers(),
     profile.is_admin ? getInviteCode() : Promise.resolve(null),
     profile.is_admin ? getMediaUsage() : Promise.resolve(0),
+    profile.is_admin ? countNewSuggestions() : Promise.resolve(0),
   ]);
   const myHome = homes.find((h) => h.user_id === userId) ?? null;
 
@@ -30,6 +33,20 @@ export default async function SettingsPage() {
         mapCenter={{ lat: group.center_lat, lng: group.center_lng }}
         mapZoom={group.default_zoom}
       />
+      {profile.is_admin && (
+        <Link href="/settings/suggestions" className="card-surface flex items-center justify-between gap-3 p-5 no-underline">
+          <span className="flex items-center gap-3">
+            <Lightbulb className="size-5 text-cypress" aria-hidden />
+            <span>
+              <span className="block text-lg font-semibold">Suggestions inbox</span>
+              <span className="block text-sm text-muted-foreground">
+                {newSuggestions > 0 ? `${newSuggestions} new` : "Nothing new"}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
       {profile.is_admin && (
         <AdminPanel
           initialCode={inviteCode}

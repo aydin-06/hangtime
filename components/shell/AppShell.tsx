@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Calendar, ChevronDown, Home, Mountain, User } from "lucide-react";
+import { Calendar, ChevronDown, Home, Lightbulb, Mountain, User } from "lucide-react";
 import { MemberAvatar } from "./MemberAvatar";
 import { TripsList } from "./TripsMenu";
 import {
@@ -32,16 +32,30 @@ const within = (pathname: string, base: string) =>
 const isSchedulerPath = (p: string) => SCHEDULER_LINKS.some((l) => within(p, l.href));
 const isHomePath = (p: string) => p === "/" || within(p, "/posts") || within(p, "/wall");
 
+/** A small terracotta dot for admins when suggestions are waiting. */
+function NewDot({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={`${count} new ${count === 1 ? "suggestion" : "suggestions"}`}
+      className={cn("size-2.5 rounded-full bg-terracotta-deep ring-2 ring-surface", className)}
+    />
+  );
+}
+
 export function AppShell({
   appName,
   me,
   isTripPlanner,
+  newSuggestions = 0,
   trips,
   children,
 }: {
   appName: string;
   me: { name: string; color: string; avatarUrl?: string | null };
   isTripPlanner: boolean;
+  /** Admins only: how many suggestions are still New. Shows a terracotta dot on "You". */
+  newSuggestions?: number;
   trips: TripsMenuData;
   children: React.ReactNode;
 }) {
@@ -52,6 +66,7 @@ export function AppShell({
   const onScheduler = isSchedulerPath(pathname);
   const onTrips = within(pathname, "/trips");
   const onYou = within(pathname, "/settings");
+  const onSuggestions = within(pathname, "/suggestions");
   const onHome = isHomePath(pathname);
   const fullBleed = pathname === "/map";
   // Plan detail leads with a map banner, so it has no header bar or sub-nav of its own on phones.
@@ -132,8 +147,13 @@ export function AppShell({
             </div>
           )}
 
-          <Link href="/settings" aria-current={onYou ? "page" : undefined} className={itemClass(onYou)}>
+          <Link href="/suggestions" aria-current={onSuggestions ? "page" : undefined} className={itemClass(onSuggestions)}>
+            <Lightbulb className="size-5" aria-hidden /> Suggestions
+          </Link>
+
+          <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn(itemClass(onYou), "relative")}>
             <User className="size-5" aria-hidden /> You
+            {newSuggestions > 0 && <NewDot count={newSuggestions} className="ml-1 self-center" />}
           </Link>
         </nav>
       </aside>
@@ -231,8 +251,14 @@ export function AppShell({
             </button>
           </li>
           <li className="flex-1">
-            <Link href="/settings" aria-current={onYou ? "page" : undefined} className={tabClass(onYou)}>
+            <Link href="/suggestions" aria-current={onSuggestions ? "page" : undefined} className={tabClass(onSuggestions)}>
+              <Lightbulb className="size-[22px]" aria-hidden /> Suggestions
+            </Link>
+          </li>
+          <li className="flex-1">
+            <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn(tabClass(onYou), "relative")}>
               <User className="size-[22px]" aria-hidden /> You
+              {newSuggestions > 0 && <NewDot count={newSuggestions} className="absolute right-[26%] top-0.5" />}
             </Link>
           </li>
         </ul>

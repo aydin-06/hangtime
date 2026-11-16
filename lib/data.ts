@@ -26,6 +26,7 @@ import type {
   Post,
   PostFull,
   PostMedia,
+  Suggestion,
   Plan,
   TripChangeRequest,
   TripIdea,
@@ -551,4 +552,31 @@ export async function getReviewQueue(): Promise<ReviewGroup[]> {
     groups.set(trip.id, g);
   }
   return [...groups.values()].sort((a, b) => a.entries[0].request.created_at.localeCompare(b.entries[0].request.created_at));
+}
+
+/** The signed-in member's own suggestions, newest first. (Row-level security means nobody else's can be read.) */
+export async function getMySuggestions(userId: string): Promise<Suggestion[]> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase
+    .from("suggestions")
+    .select("*")
+    .eq("created_by", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Suggestion[];
+}
+
+/** Admins: every suggestion, newest first. A non-admin only ever gets their own back from the database. */
+export async function getAllSuggestions(): Promise<Suggestion[]> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase.from("suggestions").select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Suggestion[];
+}
+
+/** Admins: how many suggestions are still New, for the dot on "You" and the inbox link. */
+export async function countNewSuggestions(): Promise<number> {
+  const { supabase } = await getSession();
+  const { count } = await supabase.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "new");
+  return count ?? 0;
 }
