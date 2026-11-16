@@ -53,7 +53,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         </span>
         <h2 className="mt-4 text-xl">Check your email</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          We sent a 6-digit code to <strong className="text-ink">{sentTo}</strong>. Enter it below.
+          We sent a sign-in code to <strong className="text-ink">{sentTo}</strong>. Enter it below.
         </p>
         <form onSubmit={verify} className="mt-5 space-y-4 text-left" noValidate>
           <div className="space-y-2">

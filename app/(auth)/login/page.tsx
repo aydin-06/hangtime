@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
     <div>
       <h1 className="text-2xl">Sign in</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        We&apos;ll email you a 6-digit code. No password.
+        We&apos;ll email you a sign-in code. No password.
       </p>
 
       {/* Provider buttons (for example "Continue with Google") go here later. Empty in v1. */}
