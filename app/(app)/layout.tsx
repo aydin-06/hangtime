@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { AppShell } from "@/components/shell/AppShell";
 import { requireMember } from "@/lib/auth";
-import { getTripsMenu } from "@/lib/data";
+import { getMembers, getTripsMenu } from "@/lib/data";
 import { canPlanTrips } from "@/lib/roles";
 import { calendarConfigured, syncDueFeeds } from "@/lib/calendar/sync";
 import { publicEnv } from "@/lib/env";
@@ -10,7 +10,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Defence in depth: the proxy already gates these routes.
   const { profile } = await requireMember();
   const planner = canPlanTrips(profile);
-  const trips = await getTripsMenu(planner);
+  const [trips, members] = await Promise.all([getTripsMenu(planner), getMembers()]);
+  const avatarUrl = members.find((m) => m.id === profile.id)?.avatarUrl ?? null;
 
   // Keep connected calendars fresh without anyone doing anything: when a member
   // opens the app, refresh links nobody has tried in the last 30 minutes. This
@@ -28,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell
       appName={publicEnv.appName}
-      me={{ name: profile.display_name, color: profile.color }}
+      me={{ name: profile.display_name, color: profile.color, avatarUrl }}
       isTripPlanner={planner}
       trips={trips}
     >

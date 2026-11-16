@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { sliderLabel, peopleLabel } from "@/lib/calendar-prefs";
 import { cn } from "@/lib/utils";
 
-type Person = { id: string; name: string; color: string };
+type Person = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 /** The small key at the left of a filter chip: what that layer looks like on the calendar. */
 function Key({ kind }: { kind: "free" | "confirmed" | "proposed" }) {
@@ -125,7 +125,7 @@ export function PeopleFilter({
                   onClick={() => onToggle(m.id)}
                   className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm font-medium transition-colors duration-150 hover:bg-sand"
                 >
-                  <MemberAvatar name={m.name} color={m.color} size={28} />
+                  <MemberAvatar name={m.name} color={m.color} size={28} src={m.avatarUrl} />
                   <span className="flex-1 truncate">{m.name}</span>
                   {on && <Check className="size-4 text-cypress" aria-hidden />}
                 </button>

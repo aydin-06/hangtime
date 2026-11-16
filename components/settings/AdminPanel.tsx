@@ -23,7 +23,7 @@ import { publicEnv } from "@/lib/env";
 import { buildInviteMessage } from "@/lib/invite";
 import { whatsappUrl } from "@/lib/whatsapp";
 
-type MemberRow = { id: string; name: string; color: string; isAdmin: boolean; isTripPlanner: boolean };
+type MemberRow = { id: string; name: string; color: string; avatarUrl?: string | null; isAdmin: boolean; isTripPlanner: boolean };
 
 export function AdminPanel({
   initialCode,
@@ -176,7 +176,7 @@ export function AdminPanel({
         <ul className="divide-y divide-line">
           {list.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-              <MemberAvatar name={m.name} color={m.color} size={36} />
+              <MemberAvatar name={m.name} color={m.color} size={36} src={m.avatarUrl} />
               <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
               {m.isAdmin && <Badge variant="secondary">Admin</Badge>}
               <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">

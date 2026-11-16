@@ -12,7 +12,7 @@ import { saveTravel, type TravelInput } from "@/lib/actions/trips";
 import { LOCAL_TIME_LABEL, describeLeg } from "@/lib/trip-format";
 import type { TripTravel, TripTravelMode } from "@/lib/types";
 
-type Person = { id: string; name: string; color: string };
+type Person = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 type LegForm = { mode: "" | TripTravelMode; carrier: string; number: string; from_place: string; to_place: string; departs_at: string; arrives_at: string; note: string };
 const empty: LegForm = { mode: "", carrier: "", number: "", from_place: "", to_place: "", departs_at: "", arrives_at: "", note: "" };
@@ -151,7 +151,7 @@ export function TravelSection({
             {people.map((p) => (
               <li key={p.id} className="space-y-3 rounded-2xl border border-line bg-surface p-4">
                 <div className="flex items-center gap-2.5">
-                  <MemberAvatar name={p.name} color={p.color} size={32} />
+                  <MemberAvatar name={p.name} color={p.color} size={32} src={p.avatarUrl} />
                   <span className="font-semibold">{p.id === meId ? `${p.name} (you)` : p.name}</span>
                 </div>
                 <dl className="grid grid-cols-1 gap-3 text-[0.9375rem]">
@@ -185,7 +185,7 @@ export function TravelSection({
                   <tr key={p.id} className="align-top">
                     <th scope="row" className="px-4 py-3 font-semibold">
                       <span className="flex items-center gap-2.5">
-                        <MemberAvatar name={p.name} color={p.color} size={32} />
+                        <MemberAvatar name={p.name} color={p.color} size={32} src={p.avatarUrl} />
                         {p.id === meId ? `${p.name} (you)` : p.name}
                       </span>
                       {addButton(p) && <span className="mt-2 block font-normal">{addButton(p)}</span>}

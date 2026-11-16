@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   const [group, homes, members, inviteCode, storageBytes] = await Promise.all([
     getGroup(),
     getHomes(),
-    profile.is_admin ? getMembers() : Promise.resolve([]),
+    getMembers(),
     profile.is_admin ? getInviteCode() : Promise.resolve(null),
     profile.is_admin ? getMediaUsage() : Promise.resolve(0),
   ]);
@@ -21,6 +21,9 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="page-title">Settings</h1>
       <SettingsForm
+        userId={userId}
+        color={profile.color}
+        avatarUrl={members.find((m) => m.id === userId)?.avatarUrl ?? null}
         initialName={profile.display_name}
         initialShare={profile.share_details}
         initialHome={myHome ? { label: myHome.label, lat: myHome.lat, lng: myHome.lng } : null}
@@ -37,6 +40,7 @@ export default async function SettingsPage() {
             id: m.id,
             name: m.display_name,
             color: m.color,
+            avatarUrl: m.avatarUrl,
             isAdmin: m.is_admin,
             isTripPlanner: m.is_trip_planner,
           }))}

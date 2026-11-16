@@ -15,18 +15,25 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { PickMapClient } from "@/components/map/MapLoader";
+import { ProfilePhoto } from "@/components/settings/ProfilePhoto";
 import { signOut } from "@/lib/actions/auth";
 import { clearHome, setHome, setShareDetails, updateDisplayName } from "@/lib/actions/profile";
 
 type HomeLite = { label: string; lat: number; lng: number } | null;
 
 export function SettingsForm({
+  userId,
+  color,
+  avatarUrl,
   initialName,
   initialShare,
   initialHome,
   mapCenter,
   mapZoom,
 }: {
+  userId: string;
+  color: string;
+  avatarUrl: string | null;
   initialName: string;
   initialShare: boolean;
   initialHome: HomeLite;
@@ -64,6 +71,7 @@ export function SettingsForm({
         <h2 id="profile-heading" className="text-xl">
           Profile
         </h2>
+        <ProfilePhoto userId={userId} name={savedName} color={color} avatarUrl={avatarUrl} />
         <form onSubmit={saveName} className="space-y-2">
           <Label htmlFor="display-name">Display name</Label>
           <div className="flex gap-2">

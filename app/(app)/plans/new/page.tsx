@@ -32,7 +32,7 @@ export default async function NewPlanPage({ searchParams }: { searchParams: Sear
         places={places}
         homes={homes}
         availability={serializeAvailability(availability)}
-        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
         meId={userId}
         trips={trips.map((t) => ({ id: t.id, name: t.name }))}
       />

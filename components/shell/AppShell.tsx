@@ -40,7 +40,7 @@ export function AppShell({
   children,
 }: {
   appName: string;
-  me: { name: string; color: string };
+  me: { name: string; color: string; avatarUrl?: string | null };
   isTripPlanner: boolean;
   trips: TripsMenuData;
   children: React.ReactNode;
@@ -155,7 +155,7 @@ export function AppShell({
           className="flex size-11 items-center justify-center rounded-full border-2 border-white shadow-[0_1px_2px_rgba(30,42,38,.12)] transition-transform duration-150 hover:scale-105"
           style={{ background: me.color }}
         >
-          <MemberAvatar name={me.name} color={me.color} size={40} />
+          <MemberAvatar name={me.name} color={me.color} size={40} src={me.avatarUrl} />
         </Link>
       </header>
 

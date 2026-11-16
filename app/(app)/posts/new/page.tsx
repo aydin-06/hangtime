@@ -69,7 +69,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
         mode="create"
         initial={initial}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
-        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
         today={today}
       />
     </div>

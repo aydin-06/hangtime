@@ -41,7 +41,7 @@ import { MediaError, processFile, type Processed } from "@/lib/media/process";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-type Member = { id: string; name: string; color: string };
+type Member = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 type ExistingItem = { key: string; source: "existing"; id: string; kind: "image" | "video"; thumbUrl: string | null };
 type NewItem = {
@@ -434,7 +434,7 @@ export function PostForm({
                   on ? "border-cypress bg-cypress text-white" : "border-line bg-surface hover:bg-sand",
                 )}
               >
-                <MemberAvatar name={m.name} color={m.color} size={28} />
+                <MemberAvatar name={m.name} color={m.color} size={28} src={m.avatarUrl} />
                 {m.name}
               </button>
             );

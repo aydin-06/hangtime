@@ -9,7 +9,7 @@ import { fmtDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { RIGHT_PANEL_FROM_LG } from "@/lib/sheet-classes";
 
-type Person = { id: string; name: string; color: string };
+type Person = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 function PeopleList({
   title,
@@ -34,7 +34,7 @@ function PeopleList({
             if (!m) return null;
             return (
               <li key={r.id} className="flex items-center gap-3">
-                <MemberAvatar name={m.name} color={m.color} size={32} />
+                <MemberAvatar name={m.name} color={m.color} size={32} src={m.avatarUrl} />
                 <span className="font-medium">{m.name}</span>
                 {r.note && <span className="truncate text-sm text-muted-foreground">· {r.note}</span>}
               </li>

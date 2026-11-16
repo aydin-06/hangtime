@@ -148,7 +148,7 @@ export function CalendarDayView({
                       <span aria-hidden className={cn("mt-1 flex flex-wrap gap-1", faded && "opacity-45")}>
                         {faces.map((id) => {
                           const m = people.get(id);
-                          return m ? <MemberAvatar key={id} name={m.name} color={m.color} size={FACE} ring /> : null;
+                          return m ? <MemberAvatar key={id} name={m.name} color={m.color} size={FACE} ring src={m.avatarUrl} /> : null;
                         })}
                       </span>
                     </>
@@ -163,7 +163,7 @@ export function CalendarDayView({
                         <span className={cn("flex h-[30px] min-w-0 flex-1 flex-wrap content-start justify-end gap-1 overflow-hidden", faded && "opacity-45")}>
                           {faces.map((id) => {
                             const m = people.get(id);
-                            return m ? <MemberAvatar key={id} name={m.name} color={m.color} size={FACE} ring /> : null;
+                            return m ? <MemberAvatar key={id} name={m.name} color={m.color} size={FACE} ring src={m.avatarUrl} /> : null;
                           })}
                         </span>
                       )}

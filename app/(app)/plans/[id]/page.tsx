@@ -194,7 +194,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <ul className="flex flex-wrap gap-1.5">
                   {list.map((m) => (
                     <li key={m.id} className={cn(dim && "opacity-45")}>
-                      <MemberAvatar name={m.display_name} color={m.color} size={30} />
+                      <MemberAvatar name={m.display_name} color={m.color} size={30} src={m.avatarUrl} />
                       <span className="sr-only">{m.display_name}</span>
                     </li>
                   ))}
@@ -228,7 +228,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             places={editData[0]}
             homes={homes}
             availability={serializeAvailability(editData[1])}
-            members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+            members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
             meId={userId}
             trips={tripChoices}
           />

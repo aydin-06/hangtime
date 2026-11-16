@@ -29,7 +29,7 @@ export function PlanCard({
 }: {
   plan: PlanWithRsvps;
   where: string;
-  membersById: Map<string, Profile>;
+  membersById: Map<string, Profile & { avatarUrl?: string | null }>;
   meId: string;
   showRsvp?: boolean;
   past?: boolean;
@@ -65,7 +65,7 @@ export function PlanCard({
           <div className="flex -space-x-2">
             {ins.slice(0, 6).map((r) => {
               const m = membersById.get(r.user_id);
-              return m ? <MemberAvatar key={r.user_id} name={m.display_name} color={m.color} size={28} ring /> : null;
+              return m ? <MemberAvatar key={r.user_id} name={m.display_name} color={m.color} size={28} ring src={m.avatarUrl} /> : null;
             })}
           </div>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">

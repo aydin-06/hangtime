@@ -38,7 +38,7 @@ export type PlanFormInitial = {
   homeUserId: string | null; // set when the plan is held at a member's home pin
 };
 
-type MemberLite = { id: string; name: string; color: string };
+type MemberLite = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 export function PlanForm({
   mode,
@@ -125,7 +125,7 @@ export function PlanForm({
     const entries = homes
       .map((h) => ({ userId: h.user_id, member: byId.get(h.user_id), label: h.label, lat: h.lat, lng: h.lng }))
       .filter((e): e is typeof e & { member: MemberLite } => !!e.member)
-      .map((e) => ({ ...e, name: e.member.name, color: e.member.color, mine: e.userId === meId }));
+      .map((e) => ({ ...e, name: e.member.name, color: e.member.color, avatarUrl: e.member.avatarUrl, mine: e.userId === meId }));
     const pins = freeIds.map((id) => homeByUser.get(id) ?? null);
     const ranked = rankPlacesForPeople(entries, pins);
     const rows = ranked.map((r) => ({ ...r.place, avgWalk: r.avgWalk, counted: r.counted }));
@@ -231,7 +231,7 @@ export function PlanForm({
                 {members
                   .filter((m) => freeIds.includes(m.id))
                   .map((m) => (
-                    <MemberAvatar key={m.id} name={m.name} color={m.color} size={26} />
+                    <MemberAvatar key={m.id} name={m.name} color={m.color} size={26} src={m.avatarUrl} />
                   ))}
               </div>
               {notFree.length > 0 && (
@@ -321,7 +321,7 @@ export function PlanForm({
                                   selected ? "bg-cypress text-white" : "hover:bg-sand",
                                 )}
                               >
-                                <MemberAvatar name={e.name} color={e.color} size={36} ring />
+                                <MemberAvatar name={e.name} color={e.color} size={36} ring src={e.avatarUrl} />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate font-medium">{homeLabel(e)}</span>
                                   <span className={cn("block truncate text-sm", selected ? "text-white/85" : "text-muted-foreground")}>

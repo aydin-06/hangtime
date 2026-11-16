@@ -1,7 +1,7 @@
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { faceSplit } from "@/lib/group-blocks";
 
-type Person = { id: string; name: string; color: string };
+type Person = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 /**
  * The faces on a free tile: avatars overlapping, each with a white ring, then a white "+N" circle for
@@ -19,7 +19,7 @@ export function FaceStack({ ids, people, compact }: { ids: string[]; people: Map
         if (!m) return null;
         return (
           <span key={id} className="inline-flex shrink-0" style={{ marginLeft: i === 0 ? 0 : -overlap }}>
-            <MemberAvatar name={m.name} color={m.color} size={size} ring />
+            <MemberAvatar name={m.name} color={m.color} size={size} ring src={m.avatarUrl} />
           </span>
         );
       })}

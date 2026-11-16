@@ -7,7 +7,7 @@ import { AddItemButton, ArchiveButton, EditItemButton, EditTripButton, PendingCa
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import type { TripDetail } from "@/lib/data";
 import { describeChange, type ChangeView } from "@/lib/trip-diff";
-import type { Profile, TripChangeRequest, TripItem } from "@/lib/types";
+import type { MemberWithAvatar, TripChangeRequest, TripItem } from "@/lib/types";
 import { fmtDateKey } from "@/lib/time";
 import { fmtLocal, fmtLocalTime, groupItinerary, hasClockTime, tzCaption } from "@/lib/trip-format";
 import { countdownLabel, tripDays, tripRange, tripStatus } from "@/lib/trips";
@@ -69,7 +69,7 @@ function LodgingCard({ item, children }: { item: TripItem; children?: React.Reac
 }
 
 /** Everything on a trip's page. Pure presentation: the route loads the data and passes it in. */
-export function TripView({ detail, members, userId, planner, planning, now = new Date() }: { detail: TripDetail; members: Profile[]; userId: string; planner: boolean; planning?: React.ReactNode; now?: Date }) {
+export function TripView({ detail, members, userId, planner, planning, now = new Date() }: { detail: TripDetail; members: MemberWithAvatar[]; userId: string; planner: boolean; planning?: React.ReactNode; now?: Date }) {
   const { trip, items, optedOut, travel, ideas } = detail;
   const status = tripStatus(trip, now);
   const past = status === "past";
@@ -155,7 +155,7 @@ export function TripView({ detail, members, userId, planner, planning, now = new
             <ul className="flex flex-wrap gap-1.5">
               {going.map((m) => (
                 <li key={m.id} title={m.display_name}>
-                  <MemberAvatar name={m.display_name} color={m.color} size={36} />
+                  <MemberAvatar name={m.display_name} color={m.color} size={36} src={m.avatarUrl} />
                   <span className="sr-only">{m.display_name}</span>
                 </li>
               ))}
@@ -167,7 +167,7 @@ export function TripView({ detail, members, userId, planner, planning, now = new
               <ul className="flex flex-wrap gap-1.5 opacity-45">
                 {notGoing.map((m) => (
                   <li key={m.id} title={m.display_name}>
-                    <MemberAvatar name={m.display_name} color={m.color} size={36} />
+                    <MemberAvatar name={m.display_name} color={m.color} size={36} src={m.avatarUrl} />
                     <span className="sr-only">{m.display_name}, not going</span>
                   </li>
                 ))}
@@ -204,7 +204,7 @@ export function TripView({ detail, members, userId, planner, planning, now = new
       <Section id="travel" title="Getting there and back">
         <TravelSection
           tripId={trip.id}
-          people={going.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+          people={going.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
           travel={travel}
           meId={userId}
           meGoing={meGoing}

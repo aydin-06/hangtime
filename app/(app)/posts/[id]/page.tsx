@@ -64,7 +64,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           <ul className="flex flex-wrap gap-1.5">
             {there.map((m) => (
               <li key={m.id}>
-                <MemberAvatar name={m.display_name} color={m.color} size={32} />
+                <MemberAvatar name={m.display_name} color={m.color} size={32} src={m.avatarUrl} />
                 <span className="sr-only">{m.display_name}</span>
               </li>
             ))}

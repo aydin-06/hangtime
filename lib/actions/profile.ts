@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { memberAction } from "@/lib/auth";
+import { UserError, memberAction } from "@/lib/auth";
+import { isAvatarPathOf } from "@/lib/avatar";
 
 const nameSchema = z.string().trim().min(1, "Enter your name.").max(30);
 
@@ -57,6 +58,40 @@ export async function clearHome() {
   return memberAction(async ({ supabase, userId }) => {
     const { error } = await supabase.from("homes").delete().eq("user_id", userId);
     if (error) throw error;
+    revalidatePath("/", "layout");
+  });
+}
+
+// ---- Profile photo -------------------------------------------------------------------------------
+
+/**
+ * Saves a profile photo the browser has already uploaded to avatars/{your id}/. The path is checked
+ * against your own folder, the file must exist, and the previous photo's file is deleted afterwards.
+ */
+export async function setAvatar(path: string) {
+  return memberAction(async ({ supabase, userId, profile }) => {
+    const p = z.string().max(200).parse(path);
+    if (!isAvatarPathOf(p, userId)) throw new UserError("That isn't your photo.");
+
+    const file = p.split("/").pop() as string;
+    const { data: found } = await supabase.storage.from("media").list(`avatars/${userId}`, { search: file });
+    if (!found?.some((f) => f.name === file)) throw new UserError("That photo didn't finish uploading. Try again.");
+
+    const previous = profile.avatar_path;
+    const { error } = await supabase.from("profiles").update({ avatar_path: p }).eq("id", userId);
+    if (error) throw error;
+    if (previous && previous !== p) await supabase.storage.from("media").remove([previous]);
+    revalidatePath("/", "layout");
+  });
+}
+
+/** Clears your photo and deletes its file, so you show your coloured initial again. */
+export async function removeAvatar() {
+  return memberAction(async ({ supabase, userId, profile }) => {
+    const previous = profile.avatar_path;
+    const { error } = await supabase.from("profiles").update({ avatar_path: null }).eq("id", userId);
+    if (error) throw error;
+    if (previous) await supabase.storage.from("media").remove([previous]);
     revalidatePath("/", "layout");
   });
 }

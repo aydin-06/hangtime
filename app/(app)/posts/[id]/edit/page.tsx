@@ -37,7 +37,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           people: post.people,
         }}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
-        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+        members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
         existingMedia={post.media.map((m) => ({
           id: m.id,
           kind: m.kind,

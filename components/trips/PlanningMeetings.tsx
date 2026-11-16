@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
 import { PlanCard } from "@/components/plans/PlanCard";
 import { planWhere, splitPlans } from "@/lib/plans";
-import type { Place, PlanWithRsvps, Profile } from "@/lib/types";
+import type { MemberWithAvatar, Place, PlanWithRsvps } from "@/lib/types";
 
 /** Scheduler plans tagged to this trip. The meeting itself is scheduled in the Scheduler. */
 export function PlanningMeetings({
@@ -16,7 +16,7 @@ export function PlanningMeetings({
   trip: { name: string; slug: string };
   plans: PlanWithRsvps[]; // already filtered to this trip
   places: Place[];
-  members: Profile[];
+  members: MemberWithAvatar[];
   meId: string;
   canSchedule: boolean;
 }) {
