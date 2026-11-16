@@ -34,7 +34,6 @@ import {
   LIMITS,
   extFor,
   formatBytes,
-  formatDuration,
   mediaPath,
   thumbPath,
 } from "@/lib/media/limits";
@@ -449,7 +448,7 @@ export function PostForm({
         </legend>
 
         {items.length > 0 && (
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {items.map((it, i) => {
               const kind = it.source === "new" ? it.processed.kind : it.kind;
               const thumb = it.source === "new" ? it.previewUrl : it.thumbUrl;
@@ -497,17 +496,21 @@ export function PostForm({
                     </span>
                   )}
                   <div className="absolute right-1 top-1 flex gap-1">
-                    <button type="button" aria-label="Remove" onClick={() => removeItem(i)} disabled={busy} className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow">
+                    <button type="button" aria-label="Remove" onClick={() => removeItem(i)} disabled={busy} className="flex size-11 items-center justify-center rounded-full bg-surface/90 shadow">
                       <X className="size-4" aria-hidden />
                     </button>
                   </div>
                   <div className="absolute inset-x-1 bottom-1 flex justify-end gap-1">
-                    <button type="button" aria-label="Move earlier" disabled={i === 0 || busy} onClick={() => move(i, i - 1)} className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow disabled:opacity-40">
-                      <ArrowLeft className="size-4" aria-hidden />
-                    </button>
-                    <button type="button" aria-label="Move later" disabled={i === items.length - 1 || busy} onClick={() => move(i, i + 1)} className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow disabled:opacity-40">
-                      <ArrowRight className="size-4" aria-hidden />
-                    </button>
+                    {i > 0 && (
+                      <button type="button" aria-label="Move earlier" disabled={busy} onClick={() => move(i, i - 1)} className="flex size-11 items-center justify-center rounded-full bg-surface/90 shadow disabled:opacity-40">
+                        <ArrowLeft className="size-4" aria-hidden />
+                      </button>
+                    )}
+                    {i < items.length - 1 && (
+                      <button type="button" aria-label="Move later" disabled={busy} onClick={() => move(i, i + 1)} className="flex size-11 items-center justify-center rounded-full bg-surface/90 shadow disabled:opacity-40">
+                        <ArrowRight className="size-4" aria-hidden />
+                      </button>
+                    )}
                   </div>
                 </li>
               );
@@ -535,7 +538,7 @@ export function PostForm({
           />
         </label>
         <p className="text-xs text-muted-foreground">
-          Photos are resized to {LIMITS.maxPhotoEdge.toLocaleString()} px. Videos can be up to {formatBytes(LIMITS.maxVideoBytes)} and {formatDuration(LIMITS.maxVideoSeconds)}. The first item is the cover; drag or use the arrows to reorder.
+          Photos are resized to {LIMITS.maxPhotoEdge.toLocaleString()} px. Videos can be up to {formatBytes(LIMITS.maxVideoBytes)} and {LIMITS.maxVideoSeconds} seconds. The first item is the cover; drag or use the arrows to reorder.
         </p>
 
         {problems.length > 0 && (

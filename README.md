@@ -7,6 +7,8 @@ A private, invite-only web app for one friend group of about 10 people. It answe
 - **Plans:** proposed hangouts with In / Maybe / Out RSVPs. A plan confirms itself when enough people are in.
 - **Ask:** a chatbot that checks the group's real data and drafts a plan you post with one tap.
 - **WhatsApp share:** every plan has a button that opens WhatsApp with the message ready to send.
+- **Home and wall (Phase 2):** a coming-up strip, a button into the Scheduler, and a collage wall of past adventures. Members post photos and short video; admins arrange the wall, with help from Claude if they like.
+- **Trips (Phase 2):** one page per trip with who is going, where we're staying, a travel table, an itinerary, ideas with votes, and planning meetings. Shared details need a trip planner's approval.
 
 Stack: Next.js 16 (App Router, TypeScript strict) on Vercel, Supabase (Postgres, Auth, RLS), Tailwind + shadcn/ui, Vercel AI SDK pointed at Hopscotch.
 
@@ -18,9 +20,9 @@ The app name is read from `NEXT_PUBLIC_APP_NAME`, so you can rename it without t
 
 Create a project at [supabase.com](https://supabase.com). From **Project Settings → API**, copy the **Project URL** and the **anon (publishable) key**.
 
-### 2. Run the migration
+### 2. Run the migrations
 
-Open **SQL Editor**, paste the whole of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it once. It creates every table, function, view, trigger and row-level-security policy.
+Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) once, in order: `0001_init.sql` first (every table, function, view, trigger and row-level-security policy), then `0002` through `0005`. Phase 2 is `0005_phase2.sql`: posts, the wall, trips, trip edit approvals, the private `media` storage bucket and its policies. With the Supabase CLI: `supabase link` then `supabase db push`.
 
 ### 3. Set the Auth URLs
 
@@ -72,6 +74,29 @@ By default Supabase magic links use PKCE, so the link must be opened in the **sa
 ```
 
 `/auth/callback` accepts both forms.
+
+## Phase 2: Home, wall and trips
+
+**Navigation.** Home (`/`), Scheduler, Trips and You. The scheduler's own links (Overview, Schedule, Map, Plans, Ask) appear only on scheduler pages. The old URLs (`/schedule`, `/map`, `/plans`, `/ask`) are unchanged; the scheduler home moved to `/scheduler`. The scheduler's display name lives in [`lib/names.ts`](lib/names.ts).
+
+**Roles.** There are three: member, trip planner and admin. Admins turn **Trip planner** on or off per member in **Settings → Admin**; admins are always trip planners. Only admins see **Arrange** (the wall editor) and the trip planner switch.
+
+**Posts and media.**
+
+- A post has a title, date, place, who was there, a story of up to 4,000 characters, and up to 10 photos and videos (at most 2 videos).
+- Photos are resized in the browser to 2,000 px on the long edge as JPEG and get a 600 px thumbnail. Videos are not transcoded: they must be MP4, MOV or WebM, at most 50 MB and 60 seconds, and over-limit files are refused before upload with the limit stated.
+- Files go straight from the browser to the private `media` bucket, and pages show them through signed URLs that expire after one hour. Nothing is public.
+- The free Supabase plan has 1 GB of storage. **Settings → Admin** shows how much is used, and new uploads are refused past 900 MB.
+
+**The wall.** Each post puts its first photo and a caption on the wall. Admins can reorder, resize, tilt, pin, add and remove pieces at `/wall/edit`, with a live preview, and **Shuffle** works without any AI.
+
+**Claude's help (optional).** With Hopscotch configured, admins get **Let Claude arrange** (a preview that saves only when you confirm; pinned pieces never move), **Suggest blurbs**, and authors get **Shorten** and a separate, confirmed **Rewrite** on the post form. Claude may only abbreviate what people wrote: every note, caption and shortened sentence is checked on the server against the original, and anything that isn't an exact excerpt is thrown away. Claude only ever receives text and media metadata, never images or video. Each call counts against the same daily cap as the chat assistant. Set `HOPSCOTCH_CURATION_MODEL` to a Claude model ID from the Hopscotch catalog (it falls back to `HOPSCOTCH_MODEL`). Without Hopscotch the page shows "Claude is unavailable right now" and everything else keeps working.
+
+**Trips.** Tahoe (Jan 8 to 10, 2027) and Rio (Mar 21 to 28, 2027) are created by the migration; trip planners add more at `/trips/new`. Everyone is invited to every trip and can opt out. Itinerary and lodging times use the trip's own time zone and are never converted; travel times are shown exactly as typed and labelled local time. A trip is past once its end date has gone by in its own zone, or when a trip planner archives it; past trips are read-only for members.
+
+**Approvals.** A member's change to a trip's name, dates, summary, lodging, itinerary or good-to-know items is a suggestion: its author sees it in a dashed outline with Withdraw, and trip planners review it at `/trips/review` with old and new values side by side. A trip planner's own edits apply at once. Going or not going, your own travel row, adding ideas and voting never need approval. There are no notifications; planners see a count on the Trips menu and a banner on the trip page.
+
+**Planning meetings.** A plan can be tagged "For a trip". The trip page lists its planning meetings, and the plan's WhatsApp message gets a "For: <trip>" line. The assistant has a `get_trips` tool and can draft trip meetings.
 
 ## Calendar import
 
