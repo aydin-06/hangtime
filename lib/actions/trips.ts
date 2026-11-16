@@ -174,3 +174,112 @@ export async function pinIdea(ideaId: string, day: string, time: string | null) 
     refresh(trip.slug);
   });
 }
+
+// ---- Shared details: submit, withdraw, review ------------------------------------------------------
+
+const payloadSchema = z.record(z.string(), z.union([z.string().max(2000), z.number(), z.null()]));
+
+/**
+ * Shared trip details. A trip planner's edit applies at once; a member's becomes a pending
+ * request. Both go through submit_trip_change, which re-checks everything in the database.
+ */
+export async function submitTripChange(input: {
+  tripId: string;
+  target: "trip" | "item";
+  action: "create" | "update" | "delete";
+  itemId?: string | null;
+  payload?: Record<string, string | number | null>;
+}) {
+  return memberAction<{ status: "approved" | "pending" }>(async (ctx) => {
+    const trip = await openTrip(ctx, input.tripId);
+    const args = z
+      .object({
+        target: z.enum(["trip", "item"]),
+        action: z.enum(["create", "update", "delete"]),
+        itemId: z.uuid().nullish(),
+        payload: payloadSchema.default({}),
+      })
+      .parse(input);
+    const { data, error } = await ctx.supabase.rpc("submit_trip_change", {
+      p_trip: trip.id,
+      p_target: args.target,
+      p_action: args.action,
+      p_item: args.itemId ?? null,
+      p_payload: args.payload,
+    });
+    if (error) throw error;
+    refresh(trip.slug);
+    revalidatePath("/trips/review");
+    return { status: (data as { status: "approved" | "pending" }).status };
+  });
+}
+
+export async function withdrawTripChange(requestId: string, slug: string) {
+  return memberAction(async (ctx) => {
+    const { error } = await ctx.supabase.rpc("withdraw_trip_change", { p_request: z.uuid().parse(requestId) });
+    if (error) throw error;
+    refresh(z.string().max(60).parse(slug));
+    revalidatePath("/trips/review");
+  });
+}
+
+/** Trip planners: approve or reject a pending suggestion. A rejection may carry a one-line note. */
+export async function reviewTripChange(requestId: string, approve: boolean, note?: string) {
+  return memberAction<{ result: "approved" | "rejected" }>(async (ctx) => {
+    if (!canPlanTrips(ctx.profile)) throw new UserError("Only trip planners can do that.");
+    const { data, error } = await ctx.supabase.rpc("review_trip_change", {
+      p_request: z.uuid().parse(requestId),
+      p_approve: z.boolean().parse(approve),
+      p_note: z.string().max(200).nullish().parse(note) ?? null,
+    });
+    if (error) throw error;
+    revalidatePath("/trips/review");
+    revalidatePath("/trips", "layout");
+    revalidatePath("/", "layout");
+    return { result: data as "approved" | "rejected" };
+  });
+}
+
+// ---- Creating and archiving (trip planners) -------------------------------------------------------
+
+const newTripSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give the trip a name.").max(60, "Names can be up to 60 characters."),
+    destination: text(80),
+    start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a start date."),
+    end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick an end date."),
+    timezone: z.string().min(1).max(60),
+    summary: text(2000),
+  })
+  .refine((v) => v.end >= v.start, { message: "The trip can't end before it starts.", path: ["end"] });
+
+export async function createTrip(input: z.input<typeof newTripSchema>) {
+  return memberAction<{ slug: string }>(async (ctx) => {
+    if (!canPlanTrips(ctx.profile)) throw new UserError("Only trip planners can do that.");
+    const t = newTripSchema.parse(input);
+    const { data, error } = await ctx.supabase.rpc("create_trip", {
+      p_name: t.name,
+      p_destination: t.destination,
+      p_start: t.start,
+      p_end: t.end,
+      p_timezone: t.timezone,
+      p_summary: t.summary,
+    });
+    if (error) throw error;
+    revalidatePath("/", "layout");
+    return { slug: data as string };
+  });
+}
+
+/** Archive a trip early (for example a cancelled one), or undo that. */
+export async function archiveTrip(tripId: string, archived: boolean) {
+  return memberAction(async (ctx) => {
+    if (!canPlanTrips(ctx.profile)) throw new UserError("Only trip planners can do that.");
+    const id = z.uuid().parse(tripId);
+    const { data: trip } = await ctx.supabase.from("trips").select("slug").eq("id", id).maybeSingle();
+    if (!trip) throw new UserError("That trip doesn't exist.");
+    const { error } = await ctx.supabase.rpc("set_trip_archived", { p_trip: id, p_archived: z.boolean().parse(archived) });
+    if (error) throw error;
+    refresh(trip.slug as string);
+  });
+}

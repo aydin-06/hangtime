@@ -190,3 +190,18 @@ export type TripIdea = {
   created_by: string;
   created_at: string;
 };
+
+export type TripChangeRequest = {
+  id: string;
+  trip_id: string;
+  target: "trip" | "item";
+  action: "create" | "update" | "delete";
+  item_id: string | null;
+  payload: Record<string, string | number | null>;
+  status: "pending" | "approved" | "rejected";
+  proposed_by: string;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+};

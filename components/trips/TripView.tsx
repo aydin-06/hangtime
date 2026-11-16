@@ -3,9 +3,11 @@ import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 import { IdeasSection } from "@/components/trips/IdeasSection";
 import { GoingControl } from "@/components/trips/GoingControl";
 import { TravelSection } from "@/components/trips/TravelSection";
+import { AddItemButton, ArchiveButton, EditItemButton, EditTripButton, PendingCard } from "@/components/trips/TripEdits";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import type { TripDetail } from "@/lib/data";
-import type { Profile, TripItem } from "@/lib/types";
+import { describeChange, type ChangeView } from "@/lib/trip-diff";
+import type { Profile, TripChangeRequest, TripItem } from "@/lib/types";
 import { fmtDateKey } from "@/lib/time";
 import { fmtLocal, fmtLocalTime, groupItinerary, hasClockTime, tzCaption } from "@/lib/trip-format";
 import { countdownLabel, tripDays, tripRange, tripStatus } from "@/lib/trips";
@@ -40,7 +42,7 @@ function ItemLink({ url }: { url: string | null }) {
   );
 }
 
-function LodgingCard({ item }: { item: TripItem }) {
+function LodgingCard({ item, children }: { item: TripItem; children?: React.ReactNode }) {
   return (
     <li className="space-y-1.5 rounded-2xl border border-line bg-surface p-4">
       <p className="font-semibold">{item.title}</p>
@@ -61,6 +63,7 @@ function LodgingCard({ item }: { item: TripItem }) {
       )}
       {item.body && <p className="whitespace-pre-wrap text-sm leading-snug">{item.body}</p>}
       <ItemLink url={item.url} />
+      {children}
     </li>
   );
 }
@@ -85,8 +88,28 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
   const info = items.filter((i) => i.kind === "info");
   const tz = tzCaption(trip.timezone, trip.start_date);
 
+  // My own pending suggestions, described against what the page says now.
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const tripFields = { name: trip.name, destination: trip.destination, start_date: trip.start_date, end_date: trip.end_date, timezone: trip.timezone, summary: trip.summary };
+  const viewOf = (r: TripChangeRequest): ChangeView => describeChange(r, { trip: tripFields, item: r.item_id ? (itemById.get(r.item_id) ?? null) : null });
+  const pendingTrip = detail.mine.pending.filter((r) => r.target === "trip");
+  const pendingCreates = (kind: TripItem["kind"]) => detail.mine.pending.filter((r) => r.target === "item" && r.action === "create" && r.payload.kind === kind);
+  const pendingFor = (id: string) => detail.mine.pending.filter((r) => r.target === "item" && r.item_id === id);
+  const canEdit = !readOnly;
+  const pendingCards = (rs: TripChangeRequest[]) =>
+    rs.map((r) => <PendingCard key={r.id} requestId={r.id} slug={trip.slug} view={viewOf(r)} />);
+
   return (
     <div className="mx-auto max-w-3xl space-y-8">
+      {planner && detail.waiting > 0 && (
+        <Link href="/trips/review" className="flex items-center justify-between gap-3 rounded-2xl bg-terracotta-deep px-4 py-3 text-white no-underline hover:text-white">
+          <span className="font-semibold">
+            {detail.waiting} edit{detail.waiting === 1 ? "" : "s"} waiting for review
+          </span>
+          <span aria-hidden>Review →</span>
+        </Link>
+      )}
+
       {past && (
         <div role="status" className="space-y-2 rounded-2xl bg-sand p-4">
           <p className="font-semibold">{trip.archived_at ? "This trip was archived" : "This trip has happened"}</p>
@@ -117,6 +140,14 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
         </div>
 
         <GoingControl tripId={trip.id} initialGoing={meGoing} disabled={readOnly} />
+
+        {(canEdit || planner) && (
+          <div className="flex flex-wrap gap-2">
+            {canEdit && <EditTripButton tripId={trip.id} trip={tripFields} />}
+            {planner && <ArchiveButton tripId={trip.id} archived={!!trip.archived_at} />}
+          </div>
+        )}
+        {pendingCards(pendingTrip)}
 
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -153,7 +184,19 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
       )}
 
       <Section id="staying" title="Where we're staying" caption={lodging.length ? tz : undefined}>
-        {lodging.length === 0 ? <Empty>No place booked yet.</Empty> : <ul className="space-y-3">{lodging.map((i) => <LodgingCard key={i.id} item={i} />)}</ul>}
+        {lodging.length === 0 && pendingCreates("lodging").length === 0 ? <Empty>No place booked yet.</Empty> : null}
+        {lodging.length > 0 && (
+          <ul className="space-y-3">
+            {lodging.map((i) => (
+              <LodgingCard key={i.id} item={i}>
+                {canEdit && <EditItemButton tripId={trip.id} item={i} days={days} />}
+                {pendingCards(pendingFor(i.id))}
+              </LodgingCard>
+            ))}
+          </ul>
+        )}
+        {pendingCards(pendingCreates("lodging"))}
+        {canEdit && <AddItemButton tripId={trip.id} kind="lodging" days={days} />}
       </Section>
 
       <Section id="travel" title="Getting there and back">
@@ -168,9 +211,10 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
       </Section>
 
       <Section id="itinerary" title="Itinerary" caption={hasItinerary ? tz : undefined}>
-        {!hasItinerary ? (
+        {!hasItinerary && pendingCreates("itinerary").length === 0 ? (
           <Empty>Nothing planned yet. Pin an idea or add something to a day.</Empty>
-        ) : (
+        ) : null}
+        {hasItinerary && (
           <div className="space-y-5">
             {itinerary.map((d) => (
               <div key={d.day ?? "undated"} className="space-y-2">
@@ -191,6 +235,8 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
                             {i.location && <span className="block text-sm text-muted-foreground">{i.location}</span>}
                             {i.body && <span className="block whitespace-pre-wrap text-sm leading-snug">{i.body}</span>}
                             <ItemLink url={i.url} />
+                            {canEdit && <EditItemButton tripId={trip.id} item={i} days={days} />}
+                            {pendingCards(pendingFor(i.id))}
                           </span>
                         </li>
                       ))}
@@ -201,6 +247,8 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
             ))}
           </div>
         )}
+        {pendingCards(pendingCreates("itinerary"))}
+        {canEdit && <AddItemButton tripId={trip.id} kind="itinerary" days={days} />}
       </Section>
 
       <Section id="ideas" title="Ideas">
@@ -208,20 +256,37 @@ export function TripView({ detail, members, userId, planner, now = new Date() }:
       </Section>
 
       <Section id="good-to-know" title="Good to know">
-        {info.length === 0 ? (
-          <Empty>Nothing here yet, like what to pack.</Empty>
-        ) : (
+        {info.length === 0 && pendingCreates("info").length === 0 ? <Empty>Nothing here yet, like what to pack.</Empty> : null}
+        {info.length > 0 && (
           <ul className="space-y-3">
             {info.map((i) => (
               <li key={i.id} className="space-y-1 rounded-2xl border border-line bg-surface p-4">
                 <p className="font-semibold">{i.title}</p>
                 {i.body && <p className="whitespace-pre-wrap text-sm leading-snug">{i.body}</p>}
                 <ItemLink url={i.url} />
+                {canEdit && <EditItemButton tripId={trip.id} item={i} days={days} />}
+                {pendingCards(pendingFor(i.id))}
               </li>
             ))}
           </ul>
         )}
+        {pendingCards(pendingCreates("info"))}
+        {canEdit && <AddItemButton tripId={trip.id} kind="info" days={days} />}
       </Section>
+
+      {detail.mine.reviewed.length > 0 && (
+        <Section id="suggestions" title="Your suggestions">
+          <ul className="space-y-2">
+            {detail.mine.reviewed.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+                <span className={r.status === "approved" ? "font-semibold text-cypress" : "font-semibold text-danger"}>{r.status === "approved" ? "Approved" : "Rejected"}</span>
+                <span>{viewOf(r).heading}</span>
+                {r.status === "rejected" && r.review_note && <span className="w-full text-muted-foreground">&ldquo;{r.review_note}&rdquo;</span>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   );
 }

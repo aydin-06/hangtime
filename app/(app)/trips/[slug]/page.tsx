@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function TripPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { userId, profile } = await requireMember(`/trips/${slug}`);
-  const detail = await getTripDetail(slug, userId);
+  const detail = await getTripDetail(slug, userId, canPlanTrips(profile));
   if (!detail) notFound();
   const members = await getMembers();
   return <TripView detail={detail} members={members} userId={userId} planner={canPlanTrips(profile)} />;

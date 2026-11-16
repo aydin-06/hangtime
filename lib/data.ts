@@ -11,6 +11,7 @@ import type {
 import { clipToDay, earlyTail, ownedManual, type ImportedInterval, type ManualInterval, type WeekDayData } from "@/lib/manual-week";
 import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
 import { countdownLabel, tripRange, tripStatus, type TripLike } from "@/lib/trips";
+import { describeChange, type ChangeView } from "@/lib/trip-diff";
 import type {
   BusyBlockRow,
   CalendarImport,
@@ -23,6 +24,7 @@ import type {
   PostFull,
   PostMedia,
   Plan,
+  TripChangeRequest,
   TripIdea,
   TripItem,
   TripTravel,
@@ -396,21 +398,31 @@ export type TripDetail = {
   optedOut: string[]; // user ids who can't make it
   travel: TripTravel[];
   ideas: TripIdeaView[];
+  /** My own suggestions for this trip: everything pending, plus my last 5 reviewed. */
+  mine: { pending: TripChangeRequest[]; reviewed: TripChangeRequest[] };
+  /** Trip planners only: how many suggestions wait on this trip. */
+  waiting: number;
 };
 
 /** A trip with everything shown on its page. Null when the slug doesn't exist. */
-export async function getTripDetail(slug: string, userId: string): Promise<TripDetail | null> {
+export async function getTripDetail(slug: string, userId: string, isPlanner = false): Promise<TripDetail | null> {
   const { supabase } = await getSession();
   const trip = (await getTrips()).find((t) => t.slug === slug);
   if (!trip) return null;
 
-  const [items, optouts, travel, ideas] = await Promise.all([
+  const [items, optouts, travel, ideas, mineRes, waitingRes] = await Promise.all([
     supabase.from("trip_items").select("*").eq("trip_id", trip.id).order("sort", { ascending: true }).order("updated_at"),
     supabase.from("trip_optouts").select("user_id").eq("trip_id", trip.id),
     supabase.from("trip_travel").select("*").eq("trip_id", trip.id),
     supabase.from("trip_ideas").select("*").eq("trip_id", trip.id).order("created_at", { ascending: true }),
+    // Always filtered to me: trip planners can read everyone's, but this list is "my suggestions".
+    supabase.from("trip_change_requests").select("*").eq("trip_id", trip.id).eq("proposed_by", userId).order("created_at", { ascending: false }).limit(60),
+    isPlanner
+      ? supabase.from("trip_change_requests").select("id", { count: "exact", head: true }).eq("trip_id", trip.id).eq("status", "pending")
+      : Promise.resolve({ count: 0, error: null }),
   ]);
-  for (const r of [items, optouts, travel, ideas]) if (r.error) throw r.error;
+  for (const r of [items, optouts, travel, ideas, mineRes]) if (r.error) throw r.error;
+  const mineRows = (mineRes.data ?? []) as TripChangeRequest[];
 
   const ideaRows = (ideas.data ?? []) as TripIdea[];
   const votes = ideaRows.length
@@ -434,5 +446,59 @@ export async function getTripDetail(slug: string, userId: string): Promise<TripD
     optedOut: ((optouts.data ?? []) as { user_id: string }[]).map((o) => o.user_id),
     travel: (travel.data ?? []) as TripTravel[],
     ideas: ideaViews,
+    mine: {
+      pending: mineRows.filter((r) => r.status === "pending"),
+      reviewed: mineRows
+        .filter((r) => r.status !== "pending")
+        .sort((a, b) => (b.reviewed_at ?? "").localeCompare(a.reviewed_at ?? ""))
+        .slice(0, 5),
+    },
+    waiting: (waitingRes as { count: number | null }).count ?? 0,
   };
+}
+
+export type ReviewEntry = { request: TripChangeRequest; proposer: string; view: ChangeView };
+export type ReviewGroup = { trip: TripRow; entries: ReviewEntry[] };
+
+/** The review queue for trip planners: pending requests oldest first, grouped by trip. */
+export async function getReviewQueue(): Promise<ReviewGroup[]> {
+  const { supabase } = await getSession();
+  // Reject pending updates and deletes whose item has since been deleted, as the plan says.
+  await supabase.rpc("sweep_trip_requests");
+
+  const { data, error } = await supabase
+    .from("trip_change_requests")
+    .select("*")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  const requests = (data ?? []) as TripChangeRequest[];
+  if (requests.length === 0) return [];
+
+  const itemIds = [...new Set(requests.map((r) => r.item_id).filter((x): x is string => !!x))];
+  const [trips, members, items] = await Promise.all([
+    getTrips(),
+    getMembers(),
+    itemIds.length
+      ? supabase.from("trip_items").select("*").in("id", itemIds)
+      : Promise.resolve({ data: [] as TripItem[], error: null }),
+  ]);
+  if (items.error) throw items.error;
+  const itemById = new Map(((items.data ?? []) as TripItem[]).map((i) => [i.id, i]));
+  const tripById = new Map(trips.map((t) => [t.id, t]));
+  const name = (id: string) => members.find((m) => m.id === id)?.display_name ?? "Someone";
+
+  const groups = new Map<string, ReviewGroup>();
+  for (const r of requests) {
+    const trip = tripById.get(r.trip_id);
+    if (!trip) continue;
+    const view = describeChange(r, {
+      trip: { name: trip.name, destination: trip.destination, start_date: trip.start_date, end_date: trip.end_date, timezone: trip.timezone, summary: trip.summary },
+      item: r.item_id ? (itemById.get(r.item_id) ?? null) : null,
+    });
+    const g = groups.get(trip.id) ?? { trip, entries: [] };
+    g.entries.push({ request: r, proposer: name(r.proposed_by), view });
+    groups.set(trip.id, g);
+  }
+  return [...groups.values()].sort((a, b) => a.entries[0].request.created_at.localeCompare(b.entries[0].request.created_at));
 }
