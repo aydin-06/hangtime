@@ -1,0 +1,165 @@
+// Pure logic for the group calendar. It only groups and positions results that lib/availability.ts
+// has already computed; it never decides who is free. Spec: Group Calendar Redesign Build Plan,
+// sections 4 and 6.
+import type { SlotAvailability } from "@/lib/availability";
+import { GRID_END_MIN, GRID_START_MIN, addDaysKey, ptDateKey, ptMinutes, ptToDate } from "@/lib/time";
+
+// ---- Free blocks (section 4) ----------------------------------------------------------------------
+
+export type FreeBlock = {
+  dateKey: string; // yyyy-MM-dd, Pacific
+  startMin: number; // minutes from midnight
+  endMin: number;
+  freeIds: string[]; // who is free for the whole block
+  busy: SlotAvailability["busy"]; // from the block's first slot, for the detail sheet
+};
+
+export type Interval = { start: Date; end: Date };
+
+const sameSet = (a: string[], b: string[]) => {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((x) => set.has(x));
+};
+
+const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) => aStart < bEnd && aEnd > bStart;
+
+/**
+ * One block per unbroken stretch within a day where exactly the same people are free.
+ *
+ * 1. Slots overlapping any `hiddenBy` interval are dropped, even partly (plans hide the free time
+ *    under them), and so are slots where nobody is free.
+ * 2. Each day's remaining slots are walked in time order. A block grows while the next slot is
+ *    adjacent in time and has the identical set of free people; otherwise a new block starts.
+ * 3. Blocks never cross midnight.
+ */
+export function mergeFreeBlocks(slots: SlotAvailability[], hiddenBy: Interval[]): FreeBlock[] {
+  const hidden = hiddenBy.map((h) => [h.start.getTime(), h.end.getTime()] as const);
+  const kept = slots
+    .filter((s) => s.freeIds.length > 0)
+    .filter((s) => {
+      const a = s.slot.start.getTime();
+      const b = s.slot.end.getTime();
+      return !hidden.some(([hs, he]) => overlaps(a, b, hs, he));
+    })
+    .sort((x, y) => x.slot.dateKey.localeCompare(y.slot.dateKey) || x.slot.startMin - y.slot.startMin);
+
+  const blocks: FreeBlock[] = [];
+  let current: FreeBlock | null = null;
+  for (const s of kept) {
+    const length = Math.round((s.slot.end.getTime() - s.slot.start.getTime()) / 60_000);
+    const startMin = s.slot.startMin;
+    const endMin = startMin + length;
+    if (
+      current &&
+      current.dateKey === s.slot.dateKey &&
+      current.endMin === startMin &&
+      sameSet(current.freeIds, s.freeIds)
+    ) {
+      current.endMin = endMin;
+      continue;
+    }
+    current = { dateKey: s.slot.dateKey, startMin, endMin, freeIds: s.freeIds, busy: s.busy };
+    blocks.push(current);
+  }
+  return blocks;
+}
+
+// ---- Geometry (sections 5 and 6) ------------------------------------------------------------------
+
+/** Vertical scale: pixels per hour. 40 from 1024 px wide, 32 below; the day view uses 48. */
+export const SCALE = { desktop: 40, phone: 32, day: 48 } as const;
+export const TILE_GAP = 3;
+export const MIN_PLAN_HEIGHT = 20;
+
+export type Box = { top: number; height: number };
+
+/** Where a free block sits inside its day column, with a gap left under it. */
+export function blockBox(b: Pick<FreeBlock, "startMin" | "endMin">, pxPerHour: number): Box {
+  const top = ((b.startMin - GRID_START_MIN) / 60) * pxPerHour;
+  const height = ((b.endMin - b.startMin) / 60) * pxPerHour - TILE_GAP;
+  return { top, height: Math.max(0, height) };
+}
+
+/** Height of the whole drawn day: 08:00 to 24:00. */
+export function dayHeight(pxPerHour: number): number {
+  return ((GRID_END_MIN - GRID_START_MIN) / 60) * pxPerHour;
+}
+
+export type PlanInput = { id: string; start: Date; end: Date };
+
+export type PlanPiece = {
+  id: string;
+  dateKey: string;
+  startMin: number; // clipped to 08:00..24:00
+  endMin: number;
+  top: number;
+  height: number; // never below MIN_PLAN_HEIGHT
+  depth: 0 | 1 | 2; // cascade level
+  order: number; // draw order within the day: later is on top
+};
+
+export const MAX_DEPTH = 2;
+
+/** How far each cascade level moves a plan's left edge, as a share of the column. */
+export function depthLeftPct(depth: number, compact: boolean): number {
+  return depth * (compact ? 22 : 26);
+}
+
+/**
+ * Positions plans for drawing. A plan is placed from its real start and end (not snapped to half
+ * hours) and clipped to 08:00-24:00. One that crosses midnight becomes one piece per day. Pieces
+ * entirely outside the drawn hours are dropped.
+ *
+ * Cascade: within a day, pieces sort by start (longer first when starts are equal); a piece's depth
+ * is the number of earlier pieces it overlaps, capped at 2. Later pieces are drawn on top.
+ */
+export function layoutPlans(
+  plans: PlanInput[],
+  opts: { pxPerHour: number; minHeight?: number } = { pxPerHour: SCALE.desktop },
+): PlanPiece[] {
+  const minHeight = opts.minHeight ?? MIN_PLAN_HEIGHT;
+  const byDay = new Map<string, { id: string; startMin: number; endMin: number }[]>();
+
+  for (const p of plans) {
+    if (p.end <= p.start) continue;
+    const lastKey = ptDateKey(new Date(p.end.getTime() - 1));
+    for (let key = ptDateKey(p.start); key <= lastKey; key = addDaysKey(key, 1)) {
+      const startsToday = ptDateKey(p.start) === key;
+      const endsToday = key === lastKey;
+      const rawStart = startsToday ? ptMinutes(p.start) : 0;
+      const rawEnd = endsToday ? (p.end.getTime() >= ptToDate(addDaysKey(key, 1), 0).getTime() ? 1440 : ptMinutes(p.end)) : 1440;
+      const startMin = Math.max(GRID_START_MIN, rawStart);
+      const endMin = Math.min(GRID_END_MIN, rawEnd);
+      if (endMin <= startMin) continue;
+      const list = byDay.get(key) ?? [];
+      list.push({ id: p.id, startMin, endMin });
+      byDay.set(key, list);
+    }
+  }
+
+  const out: PlanPiece[] = [];
+  for (const [dateKey, list] of [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    list.sort((a, b) => a.startMin - b.startMin || b.endMin - b.startMin - (a.endMin - a.startMin));
+    list.forEach((p, i) => {
+      let depth = 0;
+      for (let j = 0; j < i; j++) if (overlaps(p.startMin, p.endMin, list[j].startMin, list[j].endMin)) depth++;
+      out.push({
+        id: p.id,
+        dateKey,
+        startMin: p.startMin,
+        endMin: p.endMin,
+        top: ((p.startMin - GRID_START_MIN) / 60) * opts.pxPerHour,
+        height: Math.max(minHeight, ((p.endMin - p.startMin) / 60) * opts.pxPerHour),
+        depth: Math.min(MAX_DEPTH, depth) as 0 | 1 | 2,
+        order: i,
+      });
+    });
+  }
+  return out;
+}
+
+/** The plans' real time intervals, for `mergeFreeBlocks`'s `hiddenBy`. */
+export function planIntervals(plans: { startsAt: string; endsAt: string }[]): Interval[] {
+  return plans.map((p) => ({ start: new Date(p.startsAt), end: new Date(p.endsAt) }));
+}
