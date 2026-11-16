@@ -54,7 +54,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
         </>
       ) : (
         // On Group the heading sits on the calendar's title line, beside the week arrows.
-        <Group weekParam={first(sp.week)} meId={userId} heading={heading} />
+        <Group weekParam={first(sp.week)} modeParam={first(sp.mode)} dayParam={first(sp.day)} meId={userId} heading={heading} />
       )}
     </div>
   );
@@ -226,11 +226,30 @@ async function ManualMode({
   );
 }
 
-async function Group({ weekParam, meId, heading }: { weekParam?: string; meId: string; heading: React.ReactNode }) {
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function Group({
+  weekParam,
+  modeParam,
+  dayParam,
+  meId,
+  heading,
+}: {
+  weekParam?: string;
+  modeParam?: string;
+  dayParam?: string;
+  meId: string;
+  heading: React.ReactNode;
+}) {
   const now = new Date();
   const thisWeek = weekStartKey(now);
-  const week =
-    weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam)
+  // /schedule?view=group&mode=day&day=YYYY-MM-DD shows that day (today without `day`). A `day` also
+  // decides which week to load.
+  const urlMode = modeParam === "day" ? "day" : modeParam === "week" ? "week" : null;
+  const urlDay = dayParam && DATE_RE.test(dayParam) ? dayParam : null;
+  const week = urlDay
+    ? weekStartKey(ptToDate(urlDay, 720))
+    : weekParam && DATE_RE.test(weekParam)
       ? weekStartKey(ptToDate(weekParam, 720))
       : thisWeek;
   const from = ptToDate(week, 0);
@@ -248,10 +267,14 @@ async function Group({ weekParam, meId, heading }: { weekParam?: string; meId: s
       weekStart={week}
       todayKey={todayKey(now)}
       nowIso={now.toISOString()}
-      prevHref={`/schedule?view=group&week=${addDaysKey(week, -7)}`}
-      nextHref={`/schedule?view=group&week=${addDaysKey(week, 7)}`}
-      thisWeekHref="/schedule?view=group"
-      dayHrefPrefix="/schedule?view=group&mode=day&day="
+      urlMode={urlMode}
+      urlDay={urlDay}
+      hrefs={{
+        weekPrefix: "/schedule?view=group&week=",
+        dayPrefix: "/schedule?view=group&mode=day&day=",
+        thisWeek: "/schedule?view=group",
+        today: "/schedule?view=group&mode=day",
+      }}
     />
   );
 }

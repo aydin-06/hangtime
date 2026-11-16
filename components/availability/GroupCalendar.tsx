@@ -3,46 +3,34 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { FaceStack } from "@/components/availability/FaceStack";
-import { FreeBlockSheet } from "@/components/availability/FreeBlockSheet";
+import { CalendarDayView } from "@/components/availability/CalendarDayView";
 import { FilterChip, MinFreeSlider, PeopleFilter } from "@/components/availability/CalendarControls";
-import { PlanBlock } from "@/components/availability/PlanBlock";
+import { CalendarWeekView, type CalendarPerson, type CalendarViewData } from "@/components/availability/CalendarWeekView";
+import { FreeBlockSheet } from "@/components/availability/FreeBlockSheet";
 import { useCalendarPrefs } from "@/components/availability/useCalendarPrefs";
 import { Button } from "@/components/ui/button";
 import { buildSlots, computeSlotAvailability } from "@/lib/availability";
-import { effectiveMinFree, everythingHidden, isFaded, visiblePlansFor } from "@/lib/calendar-prefs";
 import { deserializeAvailability, type SerializedAvailability } from "@/lib/availability-serial";
-import { HEAT_STEPS, heatStep } from "@/lib/colors";
-import {
-  SCALE,
-  TILE_GAP,
-  blockRange,
-  freeLabel,
-  layoutPlans,
-  mergeFreeBlocks,
-  orderFaces,
-  planIntervals,
-  tileContent,
-  type FreeBlock,
-} from "@/lib/group-blocks";
-import { DAY_NAMES, DAY_NAMES_LONG, GRID_END_MIN, GRID_START_MIN, addDaysKey, fmtDateKey, fmtWeekRange, ptToDate } from "@/lib/time";
+import { effectiveMinFree, everythingHidden, visiblePlansFor, type CalendarMode } from "@/lib/calendar-prefs";
+import { layoutPlans, mergeFreeBlocks, planIntervals, type FreeBlock } from "@/lib/group-blocks";
+import { addDaysKey, fmtDateKey, fmtWeekRange, ptToDate } from "@/lib/time";
 import type { CalendarPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export type CalendarPerson = { id: string; name: string; color: string; avatarUrl?: string | null };
+export type { CalendarPerson };
 
-const HOURS = Array.from({ length: (GRID_END_MIN - GRID_START_MIN) / 60 }, (_, i) => GRID_START_MIN / 60 + i); // 8..23
-const DAY_HOURS = (GRID_END_MIN - GRID_START_MIN) / 60; // 16
-
-/** "4 PM" on desktop, "4p" on phones. */
-function hourText(h: number, compact: boolean) {
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return compact ? `${h12}${h < 12 ? "a" : "p"}` : `${h12} ${h < 12 ? "AM" : "PM"}`;
-}
+/** Plain strings, because functions can't be passed from a server component to this client one. */
+export type CalendarHrefs = {
+  weekPrefix: string; // + a Monday, yyyy-MM-dd
+  dayPrefix: string; // + a day, yyyy-MM-dd
+  thisWeek: string;
+  today: string; // the day view for today
+};
 
 /**
- * The group's week: one merged tile for each stretch where the same people are free, with their
- * faces. (Plans, controls and the day view are added in later steps.)
+ * The group calendar: free time as merged tiles with faces, plans on top in their colours, controls,
+ * and a day view. The week or day shown, and the selected day, follow the address: an explicit
+ * `mode` wins, then the saved choice, then the week.
  */
 export function GroupCalendar({
   data,
@@ -52,10 +40,9 @@ export function GroupCalendar({
   weekStart,
   todayKey,
   nowIso,
-  prevHref,
-  nextHref,
-  thisWeekHref,
-  dayHrefPrefix,
+  urlMode,
+  urlDay,
+  hrefs,
   heading,
 }: {
   data: SerializedAvailability;
@@ -65,21 +52,29 @@ export function GroupCalendar({
   weekStart: string; // Monday, yyyy-MM-dd
   todayKey: string;
   nowIso: string;
-  prevHref: string;
-  nextHref: string;
-  thisWeekHref: string;
-  /** A day header links to this prefix plus its date. A string, because functions can't cross to the client. */
-  dayHrefPrefix: string;
+  urlMode: CalendarMode | null; // `mode` in the address, if any
+  urlDay: string | null; // `day` in the address, if any
+  hrefs: CalendarHrefs;
   /** The page title and the Mine / Group switch, rendered by the page and placed on the title line. */
   heading: React.ReactNode;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [prefs, setPrefs] = useCalendarPrefs();
   const [picked, setPicked] = useState<FreeBlock | null>(null);
+  // What the person chose on this page. It only counts while the address it was made on is still
+  // current, so the week arrows and shared links always win after navigating.
+  const nav = `${weekStart}|${urlMode ?? ""}|${urlDay ?? ""}`;
+  const [chosen, setChosen] = useState<{ nav: string; mode?: CalendarMode; day?: string } | null>(null);
+  const live = chosen && chosen.nav === nav ? chosen : null;
+
   const people = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const ids = useMemo(() => (selected.length > 0 ? selected : members.map((m) => m.id)), [selected, members]);
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, d) => addDaysKey(weekStart, d)), [weekStart]);
+
+  const mode: CalendarMode = live?.mode ?? urlMode ?? prefs.mode;
+  const inWeek = (k: string | null | undefined): k is string => !!k && days.includes(k);
+  const day = (inWeek(live?.day) ? live.day : null) ?? (inWeek(urlDay) ? urlDay : null) ?? (days.includes(todayKey) ? todayKey : weekStart);
 
   // Plans drawn under the current filters. A visible plan hides the free time under it; a plan type
   // that is filtered off is not drawn and no longer hides anything.
@@ -102,21 +97,57 @@ export function GroupCalendar({
 
   const minFree = effectiveMinFree(prefs.minFree, ids.length);
   const hidden = everythingHidden(prefs);
-  const nameOf = (id: string) => people.get(id)?.name ?? "";
 
   function toggle(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
-  const columns = "grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] gap-[3px] lg:grid-cols-[2.75rem_repeat(7,minmax(0,1fr))]";
+  // Switching in place keeps the same week and updates the address without a server round trip.
+  const replaceUrl = (url: string) => window.history.replaceState(null, "", url);
+  function showWeek() {
+    setChosen({ nav, mode: "week", day });
+    setPrefs({ mode: "week" });
+    replaceUrl(`${hrefs.weekPrefix}${weekStart}`);
+  }
+  function showDay(k: string) {
+    setChosen({ nav, mode: "day", day: k });
+    setPrefs({ mode: "day" });
+    replaceUrl(`${hrefs.dayPrefix}${k}`);
+  }
+
+  const viewData: CalendarViewData = {
+    blocks,
+    showFree: prefs.free,
+    pieces,
+    planById,
+    people,
+    total: ids.length,
+    minFree,
+    meId,
+    now,
+    picked,
+    onPick: setPicked,
+  };
+
+  const prevHref = mode === "day" ? `${hrefs.dayPrefix}${addDaysKey(day, -7)}` : `${hrefs.weekPrefix}${addDaysKey(weekStart, -7)}`;
+  const nextHref = mode === "day" ? `${hrefs.dayPrefix}${addDaysKey(day, 7)}` : `${hrefs.weekPrefix}${addDaysKey(weekStart, 7)}`;
 
   return (
     <div className="space-y-4">
-      {/* Title line. Desktop: heading, then the week arrows and range at the right. Phones: heading, then the arrows. */}
+      {/* Title line. Desktop: heading, Week / Day, then the arrows at the right. Phones: heading, then Week / Day and the arrows on one line. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
         <div className="shrink-0">{heading}</div>
-        <div className="flex items-center justify-between gap-3 lg:flex-1 lg:justify-end">
-          <WeekNav range={fmtWeekRange(weekStart)} prevHref={prevHref} nextHref={nextHref} thisWeekHref={thisWeekHref} />
+        <div className="flex items-center justify-between gap-3 lg:flex-1">
+          <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />
+          <Nav
+            label={mode === "day" ? fmtDateKey(day, "EEE, MMM d") : fmtWeekRange(weekStart)}
+            prevHref={prevHref}
+            nextHref={nextHref}
+            prevLabel={mode === "day" ? "Previous week, same day" : "Previous week"}
+            nextLabel={mode === "day" ? "Next week, same day" : "Next week"}
+            jumpHref={mode === "day" ? hrefs.today : hrefs.thisWeek}
+            jumpLabel={mode === "day" ? "Today" : "This week"}
+          />
         </div>
       </div>
 
@@ -124,12 +155,7 @@ export function GroupCalendar({
       <div role="group" aria-label="Calendar controls" className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:overflow-visible lg:px-0">
         <span className="shrink-0 pr-1 text-[0.8125rem] font-semibold text-muted-foreground">Show</span>
         <FilterChip kind="free" label="Free time" on={prefs.free} onToggle={() => setPrefs({ free: !prefs.free })} />
-        <MinFreeSlider
-          value={minFree}
-          max={ids.length}
-          disabled={!prefs.free}
-          onChange={(v) => setPrefs({ minFree: v })}
-        />
+        <MinFreeSlider value={minFree} max={ids.length} disabled={!prefs.free} onChange={(v) => setPrefs({ minFree: v })} />
         <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-line lg:block" />
         <FilterChip kind="confirmed" label="Confirmed plans" on={prefs.confirmed} onToggle={() => setPrefs({ confirmed: !prefs.confirmed })} />
         <FilterChip kind="proposed" label="Proposed plans" on={prefs.proposed} onToggle={() => setPrefs({ proposed: !prefs.proposed })} />
@@ -142,120 +168,13 @@ export function GroupCalendar({
         <div className="flex min-h-48 items-center justify-center rounded-[10px] bg-sand px-4 text-center text-sm text-muted-foreground">
           Everything is hidden. Turn something on above.
         </div>
+      ) : mode === "day" ? (
+        <CalendarDayView data={viewData} days={days} day={day} todayKey={todayKey} onSelectDay={showDay} />
       ) : (
-      /* --pph is pixels per hour: 32 on phones, 40 from 1024 px wide. Everything is positioned from it. */
-      <div className="[--cascade:22%] [--pph:32px] lg:[--cascade:26%] lg:[--pph:40px]">
-        <div className={cn(columns, "pb-1.5 text-center text-xs font-semibold text-muted-foreground")}>
-          <span aria-hidden />
-          {days.map((k, i) => (
-            <Link
-              key={k}
-              href={`${dayHrefPrefix}${k}`}
-              scroll={false}
-              aria-label={`Open ${DAY_NAMES_LONG[i]} ${fmtDateKey(k, "MMMM d")} in the day view`}
-              className={cn(
-                "flex min-h-9 items-center justify-center rounded-lg px-0.5 text-[0.75rem] no-underline transition-colors duration-150 hover:bg-sand lg:text-[0.8125rem]",
-                k === todayKey ? "text-terracotta-deep" : "text-muted-foreground",
-              )}
-            >
-              <span>{DAY_NAMES[i]}</span>
-              <span className="ml-1 font-bold">{k.slice(8).replace(/^0/, "")}</span>
-            </Link>
-          ))}
-        </div>
-
-        <div className={columns}>
-          {/* hour labels */}
-          <div aria-hidden className="relative" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
-            {HOURS.map((h, i) => (
-              <span
-                key={h}
-                className={cn(
-                  "absolute right-1.5 text-[0.6875rem] leading-none text-muted-foreground",
-                  i === 0 ? "" : "-translate-y-1/2",
-                  h % 2 !== 0 && "max-lg:hidden", // phones label every two hours
-                )}
-                style={{ top: `calc(var(--pph) * ${i})` }}
-              >
-                <span className="lg:hidden">{hourText(h, true)}</span>
-                <span className="max-lg:hidden">{hourText(h, false)}</span>
-              </span>
-            ))}
-          </div>
-
-          {days.map((dateKey, dayIndex) => (
-            <div
-              key={dateKey}
-              className="relative rounded-[10px] bg-sand"
-              style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}
-            >
-              {(prefs.free ? blocks : [])
-                .filter((b) => b.dateKey === dateKey)
-                .map((b) => {
-                  const free = b.freeIds.length;
-                  const faded = isFaded(free, minFree);
-                  const step = heatStep(free, ids.length);
-                  const dur = (b.endMin - b.startMin) / 60;
-                  const over = ptToDate(b.dateKey, b.endMin) <= now;
-                  const isPicked = picked?.dateKey === b.dateKey && picked.startMin === b.startMin;
-                  const onDesktop = tileContent(dur * SCALE.desktop - TILE_GAP, false);
-                  const onPhone = tileContent(dur * SCALE.phone - TILE_GAP, true);
-                  const faces = orderFaces(b.freeIds, meId, nameOf);
-                  const label = `${DAY_NAMES_LONG[dayIndex]} ${blockRange(b)}, ${free} of ${ids.length} free`;
-                  return (
-                    <button
-                      key={`${b.dateKey}-${b.startMin}`}
-                      type="button"
-                      aria-label={label}
-                      title={label}
-                      onClick={() => setPicked(b)}
-                      className={cn(
-                        "absolute inset-x-0 flex flex-col items-start overflow-hidden rounded-[7px] p-[3px] text-left outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ink lg:rounded-[9px] lg:p-1",
-                        over && "opacity-55",
-                      )}
-                      style={{
-                        top: `calc(var(--pph) * ${(b.startMin - GRID_START_MIN) / 60})`,
-                        height: `calc(var(--pph) * ${dur} - ${TILE_GAP}px)`,
-                        // Below the slider's number: quiet but still there, with its faces and label faded.
-                        background: faded ? "#ECE5D7" : HEAT_STEPS[step],
-                        color: faded ? "var(--muted-foreground)" : step === 4 ? "#FFFFFF" : "#1E2A26",
-                        outline: isPicked ? "3px solid #1E2A26" : "none",
-                        outlineOffset: 1,
-                      }}
-                    >
-                      {onDesktop.faces && (
-                        <span className={cn("max-lg:hidden", faded && "opacity-45")}>
-                          <FaceStack ids={faces} people={people} compact={false} />
-                        </span>
-                      )}
-                      {onDesktop.label && (
-                        <span aria-hidden className="mt-1 text-[0.6875rem] font-semibold leading-tight max-lg:hidden">
-                          {freeLabel(free, ids.length)}
-                        </span>
-                      )}
-                      {onPhone.faces && (
-                        <span className={cn("lg:hidden", faded && "opacity-45")}>
-                          <FaceStack ids={faces} people={people} compact />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              {pieces
-                .filter((pc) => pc.dateKey === dateKey)
-                .map((pc) => {
-                  const plan = planById.get(pc.id);
-                  return plan ? (
-                    <PlanBlock key={`${pc.id}-${pc.dateKey}`} plan={plan} piece={pc} dayName={DAY_NAMES_LONG[dayIndex]} now={now} mode="week" />
-                  ) : null;
-                })}
-            </div>
-          ))}
-        </div>
-      </div>
+        <CalendarWeekView data={viewData} days={days} todayKey={todayKey} dayHrefPrefix={hrefs.dayPrefix} onOpenDay={showDay} />
       )}
 
-      {!hidden && prefs.free && blocks.length === 0 && pieces.length === 0 && (
+      {!hidden && mode === "week" && prefs.free && blocks.length === 0 && pieces.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">Nobody has shared free time this week.</p>
       )}
 
@@ -264,22 +183,57 @@ export function GroupCalendar({
   );
 }
 
-/** Previous, range with "This week", next. */
-function WeekNav({ range, prevHref, nextHref, thisWeekHref }: { range: string; prevHref: string; nextHref: string; thisWeekHref: string }) {
+/** Week / Day. 44 px tall on phones. */
+function ModeSwitch({ mode, onWeek, onDay }: { mode: CalendarMode; onWeek: () => void; onDay: () => void }) {
+  const item = (on: boolean) =>
+    cn(
+      "flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors duration-150 lg:min-h-9",
+      on ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]" : "text-muted-foreground hover:text-ink",
+    );
   return (
-    <div className="flex items-center gap-2">
-      <Button asChild variant="outline" size="icon" aria-label="Previous week">
+    <div role="group" aria-label="Calendar view" className="flex rounded-full bg-sand p-1">
+      <button type="button" aria-pressed={mode === "week"} onClick={onWeek} className={item(mode === "week")}>
+        Week
+      </button>
+      <button type="button" aria-pressed={mode === "day"} onClick={onDay} className={item(mode === "day")}>
+        Day
+      </button>
+    </div>
+  );
+}
+
+/** Previous, the range (or the day) with a jump link, next. */
+function Nav({
+  label,
+  prevHref,
+  nextHref,
+  prevLabel,
+  nextLabel,
+  jumpHref,
+  jumpLabel,
+}: {
+  label: string;
+  prevHref: string;
+  nextHref: string;
+  prevLabel: string;
+  nextLabel: string;
+  jumpHref: string;
+  jumpLabel: string;
+}) {
+  return (
+    <div className="flex items-center gap-2 lg:ml-auto">
+      <Button asChild variant="outline" size="icon" aria-label={prevLabel}>
         <Link href={prevHref} scroll={false}>
           <ChevronLeft />
         </Link>
       </Button>
       <div className="min-w-24 text-center leading-tight">
-        <p className="text-sm font-semibold lg:text-base">{range}</p>
-        <Link href={thisWeekHref} scroll={false} className="text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
-          This week
+        <p className="text-sm font-semibold lg:text-base">{label}</p>
+        <Link href={jumpHref} scroll={false} className="text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
+          {jumpLabel}
         </Link>
       </div>
-      <Button asChild variant="outline" size="icon" aria-label="Next week">
+      <Button asChild variant="outline" size="icon" aria-label={nextLabel}>
         <Link href={nextHref} scroll={false}>
           <ChevronRight />
         </Link>
