@@ -176,7 +176,7 @@ function HomePin({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          className="h-[88dvh] rounded-t-3xl border-line bg-surface lg:inset-y-6 lg:left-1/2 lg:h-auto lg:max-w-2xl lg:-translate-x-1/2 lg:rounded-3xl lg:border"
+          className="data-[side=bottom]:h-[88dvh] rounded-t-3xl border-line bg-surface lg:top-6 lg:data-[side=bottom]:bottom-6 lg:data-[side=bottom]:h-auto lg:mx-auto lg:w-[calc(100%-3rem)] lg:max-w-2xl lg:rounded-3xl lg:border"
         >
           <SheetHeader>
             <SheetTitle className="text-2xl">{picked ? "Name your building" : "Place your pin"}</SheetTitle>
