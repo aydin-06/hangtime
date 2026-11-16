@@ -254,3 +254,60 @@ describe("findFreeWindows", () => {
     expect(later[0].start.getTime()).toBe(ptToDate(MON, 12 * 60 + 30).getTime());
   });
 });
+
+describe("skips (free this one date despite the weekly schedule)", () => {
+  // Weekly Monday 09:00-10:00 for A. Monday 2026-06-01 and the next Monday 2026-06-08.
+  const weekly = [{ userId: "a", dayOfWeek: 0, startMin: 540, endMin: 600, label: "Class" }];
+  const busyAt = (dateKey: string, d: AvailabilityData) =>
+    computeSlotAvailability(buildSlots(ptToDate(dateKey, 0), ptToDate(dateKey, 1440), { now: longAgo }), d, ["a"])
+      .filter((s) => s.busy.length)
+      .map((s) => s.slot.startMin);
+
+  it("frees the skipped date but not the same time on other weeks", () => {
+    const d = data({ busyBlocks: weekly, skips: [{ userId: "a", dateKey: "2026-06-01", startMin: 540, endMin: 600 }] });
+    expect(busyAt("2026-06-01", d)).toEqual([]);
+    expect(busyAt("2026-06-08", d)).toEqual([540, 570]);
+  });
+
+  it("can free just part of a block", () => {
+    const d = data({ busyBlocks: weekly, skips: [{ userId: "a", dateKey: "2026-06-01", startMin: 540, endMin: 570 }] });
+    expect(busyAt("2026-06-01", d)).toEqual([570]);
+  });
+
+  it("does not free time that a one-off conflict or a confirmed plan still covers", () => {
+    const d = data({
+      busyBlocks: weekly,
+      skips: [{ userId: "a", dateKey: "2026-06-01", startMin: 540, endMin: 600 }],
+      conflicts: [{ userId: "a", startsAt: ptToDate("2026-06-01", 570), endsAt: ptToDate("2026-06-01", 600) }],
+    });
+    expect(busyAt("2026-06-01", d)).toEqual([570]);
+  });
+
+  it("only affects the member who skipped", () => {
+    const both = [
+      { userId: "a", dayOfWeek: 0, startMin: 540, endMin: 600 },
+      { userId: "b", dayOfWeek: 0, startMin: 540, endMin: 600 },
+    ];
+    const d = data({ busyBlocks: both, skips: [{ userId: "a", dateKey: "2026-06-01", startMin: 540, endMin: 600 }] });
+    const slot = computeSlotAvailability(
+      buildSlots(ptToDate("2026-06-01", 0), ptToDate("2026-06-01", 1440), { now: longAgo }),
+      d,
+    ).find((s) => s.slot.startMin === 540)!;
+    expect(slot.freeIds).toContain("a");
+    expect(slot.busy.map((b) => b.userId)).toEqual(["b"]);
+  });
+
+  it("feeds into free windows", () => {
+    const four = ["a", "b", "c", "d"].map((userId) => ({ userId, dayOfWeek: 0, startMin: 540, endMin: 600 }));
+    const noSkip = findFreeWindows({ ...range(MON), minPeople: 4, now: longAgo }, data({ busyBlocks: four }));
+    const withSkips = findFreeWindows(
+      { ...range(MON), minPeople: 4, now: longAgo },
+      data({
+        busyBlocks: four,
+        skips: ["a", "b", "c", "d"].map((userId) => ({ userId, dateKey: MON, startMin: 540, endMin: 600 })),
+      }),
+    );
+    expect(noSkip).toHaveLength(2); // split around the 09:00 hour
+    expect(withSkips).toHaveLength(1); // everyone skipped it, so the day is one block again
+  });
+});

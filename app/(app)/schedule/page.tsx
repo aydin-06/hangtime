@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarConnect } from "@/components/availability/CalendarConnect";
-import { ConflictsSection } from "@/components/availability/ConflictForm";
 import { Heatmap } from "@/components/availability/Heatmap";
+import { ManualWeekGrid } from "@/components/availability/ManualWeekGrid";
+import { ShareToggle } from "@/components/availability/ShareToggle";
 import { WeekGrid } from "@/components/availability/WeekGrid";
 import { requireMember } from "@/lib/auth";
 import { calendarConfigured } from "@/lib/calendar/sync";
-import { getAvailabilityData, getCalendarImports, getMembers, getMySchedule } from "@/lib/data";
+import {
+  getAvailabilityData,
+  getCalendarImports,
+  getMembers,
+  getMySchedule,
+  getWeekEdits,
+} from "@/lib/data";
 import { serializeAvailability } from "@/lib/availability-serial";
 import { addDaysKey, ptToDate, todayKey, weekStartKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -15,6 +22,17 @@ export const metadata: Metadata = { title: "Schedule" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+type Tab = "link" | "file" | "manual";
+type Mode = "manual" | "weekly";
+
+/** Build /schedule URLs, keeping only what differs from the defaults. */
+function href(params: Record<string, string | undefined>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+  const s = q.toString();
+  return s ? `/schedule?${s}` : "/schedule";
+}
 
 export default async function SchedulePage({ searchParams }: { searchParams: SearchParams }) {
   const { userId, profile } = await requireMember("/schedule");
@@ -25,31 +43,18 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
     <div className="space-y-6">
       <header className="space-y-4">
         <h1 className="page-title">Schedule</h1>
-        <nav aria-label="Schedule view" className="flex rounded-full bg-sand p-1">
-          {(
-            [
-              ["mine", "Mine", "/schedule"],
-              ["group", "Group", "/schedule?view=group"],
-            ] as const
-          ).map(([key, label, href]) => (
-            <Link
-              key={key}
-              href={href}
-              scroll={false}
-              aria-current={view === key ? "page" : undefined}
-              className={cn(
-                "flex min-h-10 flex-1 items-center justify-center rounded-full px-5 text-[0.95rem] font-semibold transition-colors duration-150",
-                view === key ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]" : "text-muted-foreground hover:text-ink",
-              )}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <SegmentedLinks
+          label="Schedule view"
+          active={view}
+          items={[
+            { key: "mine", label: "Mine", href: "/schedule?view=mine" },
+            { key: "group", label: "Group", href: "/schedule?view=group" },
+          ]}
+        />
       </header>
 
       {view === "mine" ? (
-        <Mine userId={userId} share={profile.share_details} />
+        <Mine userId={userId} share={profile.share_details} sp={sp} />
       ) : (
         <Group weekParam={first(sp.week)} />
       )}
@@ -57,34 +62,145 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   );
 }
 
-async function Mine({ userId, share }: { userId: string; share: boolean }) {
-  const [{ blocks, conflicts }, imports] = await Promise.all([getMySchedule(userId), getCalendarImports()]);
+function SegmentedLinks({
+  label,
+  active,
+  items,
+  small = false,
+}: {
+  label: string;
+  active: string;
+  items: { key: string; label: string; href: string }[];
+  small?: boolean;
+}) {
   return (
-    <div className="space-y-8">
-      <CalendarConnect sources={imports} configured={calendarConfigured()} />
+    <nav aria-label={label} className="flex rounded-full bg-sand p-1">
+      {items.map((it) => (
+        <Link
+          key={it.key}
+          href={it.href}
+          scroll={false}
+          aria-current={active === it.key ? "page" : undefined}
+          className={cn(
+            "flex min-h-10 flex-1 items-center justify-center rounded-full px-2 font-semibold transition-colors duration-150",
+            small ? "text-sm" : "text-[0.95rem]",
+            active === it.key
+              ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]"
+              : "text-muted-foreground hover:text-ink",
+          )}
+        >
+          {it.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
-      <section aria-labelledby="weekly-heading" className="space-y-3">
-        <div>
-          <h2 id="weekly-heading" className="text-xl">
-            Your weekly times
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Paint classes, practice and other things that repeat every week. These stay yours even if you import a calendar.
-          </p>
+async function Mine({
+  userId,
+  share,
+  sp,
+}: {
+  userId: string;
+  share: boolean;
+  sp: Record<string, string | string[] | undefined>;
+}) {
+  const [{ blocks, conflicts }, imports] = await Promise.all([getMySchedule(userId), getCalendarImports()]);
+
+  // Smart default: link import until the member has set anything up, then manual adjust.
+  const hasSetup = imports.length > 0 || blocks.length > 0 || conflicts.length > 0;
+  const requested = first(sp.tab);
+  const tab: Tab =
+    requested === "link" || requested === "file" || requested === "manual" ? requested : hasSetup ? "manual" : "link";
+  const mode: Mode = first(sp.mode) === "weekly" ? "weekly" : "manual";
+
+  const weekBlocks = blocks.map((b) => ({
+    day: b.day_of_week,
+    start: b.start_min,
+    end: b.end_min,
+    label: b.label,
+  }));
+
+  return (
+    <div className="space-y-5">
+      <SegmentedLinks
+        label="How to set your schedule"
+        active={tab}
+        small
+        items={[
+          { key: "link", label: "Paste link", href: href({ tab: "link" }) },
+          { key: "file", label: "Upload file", href: href({ tab: "file" }) },
+          { key: "manual", label: "Manual adjust", href: href({ tab: "manual" }) },
+        ]}
+      />
+
+      {tab !== "manual" ? (
+        <CalendarConnect sources={imports} configured={calendarConfigured()} mode={tab} />
+      ) : (
+        <div className="space-y-5">
+          <ShareToggle initial={share} />
+
+          <div className="space-y-2">
+            <SegmentedLinks
+              label="Manual or weekly"
+              active={mode}
+              small
+              items={[
+                { key: "manual", label: "Manual", href: href({ tab: "manual" }) },
+                { key: "weekly", label: "Weekly", href: href({ tab: "manual", mode: "weekly" }) },
+              ]}
+            />
+            <p className="text-sm text-muted-foreground">
+              {mode === "manual"
+                ? "Set busy times for specific dates, this week or any week ahead. Your weekly schedule shows faded underneath."
+                : "Busy times that repeat every week, with no end date, until you change them."}
+            </p>
+          </div>
+
+          {mode === "weekly" ? (
+            <WeekGrid initialBlocks={weekBlocks} />
+          ) : (
+            <ManualMode weekParam={first(sp.week)} userId={userId} weekly={weekBlocks} calendars={imports} />
+          )}
         </div>
-        <WeekGrid
-          initialShare={share}
-          initialBlocks={blocks.map((b) => ({
-            day: b.day_of_week,
-            start: b.start_min,
-            end: b.end_min,
-            label: b.label,
-          }))}
-        />
-      </section>
-
-      <ConflictsSection initial={conflicts} />
+      )}
     </div>
+  );
+}
+
+async function ManualMode({
+  weekParam,
+  userId,
+  weekly,
+  calendars,
+}: {
+  weekParam?: string;
+  userId: string;
+  weekly: { day: number; start: number; end: number; label: string | null }[];
+  calendars: { id: string; name: string }[];
+}) {
+  const now = new Date();
+  const thisWeek = weekStartKey(now);
+  let week =
+    weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? weekStartKey(ptToDate(weekParam, 720)) : thisWeek;
+  if (week < thisWeek) week = thisWeek; // the past can't be changed
+
+  const days = await getWeekEdits(userId, week, new Map(calendars.map((c) => [c.id, c.name])));
+  const prev = addDaysKey(week, -7);
+
+  return (
+    <ManualWeekGrid
+      key={week}
+      weekStart={week}
+      weekly={weekly}
+      days={days}
+      todayKey={todayKey(now)}
+      nowIso={now.toISOString()}
+      prevHref={week > thisWeek ? href({ tab: "manual", week: prev === thisWeek ? undefined : prev }) : null}
+      nextHref={href({ tab: "manual", week: addDaysKey(week, 7) })}
+      thisWeekHref={href({ tab: "manual" })}
+      weeklyModeHref={href({ tab: "manual", mode: "weekly" })}
+    />
   );
 }
 

@@ -7,6 +7,7 @@ export type SerializedAvailability = {
   members: AvailabilityData["members"];
   busyBlocks: AvailabilityData["busyBlocks"];
   conflicts: { userId: string; startsAt: string; endsAt: string; label: string | null }[];
+  skips?: AvailabilityData["skips"];
   confirmedPlans: {
     id?: string;
     title?: string;
@@ -20,6 +21,7 @@ export function serializeAvailability(d: AvailabilityData): SerializedAvailabili
   return {
     members: d.members,
     busyBlocks: d.busyBlocks,
+    skips: d.skips ?? [],
     conflicts: d.conflicts.map((c) => ({
       userId: c.userId,
       startsAt: c.startsAt.toISOString(),
@@ -40,6 +42,7 @@ export function deserializeAvailability(s: SerializedAvailability): Availability
   return {
     members: s.members,
     busyBlocks: s.busyBlocks,
+    skips: s.skips ?? [],
     conflicts: s.conflicts.map((c) => ({
       userId: c.userId,
       startsAt: new Date(c.startsAt),

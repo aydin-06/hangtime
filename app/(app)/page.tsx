@@ -73,10 +73,10 @@ export default async function HomePage() {
         <p className="text-sm font-medium text-muted-foreground">
           {formatInTimeZone(now, TZ, "EEEE, MMMM d")}
         </p>
-        <h1 className="page-title">{headline(firstName, windows[0], now, mine.blocks.length > 0 || imports.length > 0)}</h1>
+        <h1 className="page-title">{headline(firstName, windows[0], now, mine.blocks.length > 0 || mine.conflicts.length > 0 || imports.length > 0)}</h1>
       </header>
 
-      {mine.blocks.length === 0 && imports.length === 0 && <NewMemberBanner />}
+      {mine.blocks.length === 0 && mine.conflicts.length === 0 && imports.length === 0 && <NewMemberBanner />}
 
       <section aria-labelledby="best-heading" className="space-y-2.5">
         <h2

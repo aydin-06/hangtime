@@ -39,49 +39,45 @@ export async function saveBusyDays(input: z.input<typeof saveSchema>) {
   });
 }
 
-const conflictSchema = z
-  .object({
-    startsAt: z.iso.datetime(),
-    endsAt: z.iso.datetime(),
-    label: z.string().trim().max(40).optional(),
-  })
-  .refine((c) => new Date(c.endsAt) > new Date(c.startsAt), {
-    message: "The end time has to be after the start.",
-  });
+// Hand-painted busy times may start any time and run overnight, up to 8 AM the next day (1920).
+const dayMinutes = z.object({
+  start_min: z.number().int().min(0).max(1410),
+  end_min: z.number().int().min(30).max(1920),
+});
 
-export async function addConflict(input: z.input<typeof conflictSchema>) {
-  return memberAction(async ({ supabase, userId }) => {
-    const c = conflictSchema.parse(input);
-    const { data, error } = await supabase
-      .from("conflicts")
-      .insert({
-        user_id: userId,
-        starts_at: c.startsAt,
-        ends_at: c.endsAt,
-        label: c.label ? c.label : null,
-      })
-      .select("*")
-      .single();
-    if (error) throw error;
-    revalidatePath("/", "layout");
-    return data as {
-      id: string;
-      user_id: string;
-      starts_at: string;
-      ends_at: string;
-      label: string | null;
-    };
-  });
-}
+const daySchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date."),
+  busy: z
+    .array(dayMinutes.extend({ label: z.string().trim().max(40).nullable().optional() }))
+    .max(60),
+  skips: z
+    .array(
+      z
+        .object({
+          start_min: z.number().int().min(GRID_START_MIN).max(1410),
+          end_min: z.number().int().min(510).max(GRID_END_MIN),
+        })
+        .refine((s) => s.start_min % 30 === 0 && s.end_min % 30 === 0, "Skips sit on 30-minute marks."),
+    )
+    .max(64),
+});
 
-export async function deleteConflict(id: string) {
-  return memberAction(async ({ supabase, userId }) => {
-    const { error } = await supabase
-      .from("conflicts")
-      .delete()
-      .eq("id", z.uuid().parse(id))
-      .eq("user_id", userId);
+/**
+ * Saves one Pacific day's hand-painted busy times and weekly-skips atomically (the
+ * `replace_manual_day` SQL function). Imported calendar events are never touched.
+ * No revalidation: the grid already shows the result, and other pages load fresh.
+ */
+export async function saveManualDay(input: z.input<typeof daySchema>) {
+  return memberAction(async ({ supabase }) => {
+    const d = daySchema.parse(input);
+    for (const b of d.busy) {
+      if (b.end_min <= b.start_min) throw new Error("The end time has to be after the start.");
+    }
+    const { error } = await supabase.rpc("replace_manual_day", {
+      p_day: d.day,
+      p_busy: d.busy,
+      p_skips: d.skips,
+    });
     if (error) throw error;
-    revalidatePath("/", "layout");
   });
 }

@@ -16,10 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { saveBusyDays } from "@/lib/actions/availability";
-import { setShareDetails } from "@/lib/actions/profile";
 import {
   type Block,
   blockAt,
@@ -46,13 +44,7 @@ type Drag = {
   days: Set<number>;
 };
 
-export function WeekGrid({
-  initialBlocks,
-  initialShare,
-}: {
-  initialBlocks: Block[];
-  initialShare: boolean;
-}) {
+export function WeekGrid({ initialBlocks }: { initialBlocks: Block[] }) {
   const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
   const blocksRef = useRef(blocks);
   const savedRef = useRef(initialBlocks);
@@ -61,7 +53,6 @@ export function WeekGrid({
   const drag = useRef<Drag | null>(null);
 
   const [focus, setFocus] = useState<Cell>({ day: 0, row: 0 });
-  const [share, setShare] = useState(initialShare);
   const [confirmClear, setConfirmClear] = useState(false);
   const [editor, setEditor] = useState<{
     cell: Cell;
@@ -221,31 +212,10 @@ export function WeekGrid({
     setConfirmClear(false);
   }
 
-  async function toggleShare(next: boolean) {
-    setShare(next);
-    const res = await setShareDetails(next);
-    if (!res.ok) {
-      setShare(!next);
-      toast.error(res.error);
-    }
-  }
-
   const isEmpty = blocks.length === 0;
 
   return (
     <div className="space-y-4">
-      <div className="card-surface flex items-center justify-between gap-4 p-4">
-        <div>
-          <Label htmlFor="share-details" className="text-base font-semibold">
-            Show what I&apos;m busy with
-          </Label>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Friends see only &lsquo;busy&rsquo; unless you turn this on.
-          </p>
-        </div>
-        <Switch id="share-details" checked={share} onCheckedChange={toggleShare} />
-      </div>
-
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={copyMonday} disabled={isEmpty}>
           <Copy /> Copy Monday to weekdays

@@ -37,11 +37,20 @@ export type ConfirmedPlan = {
   inUserIds: string[];
 };
 
+/** "Free at this time on this date, even though my weekly schedule says busy." */
+export type Skip = {
+  userId: string;
+  dateKey: string; // Pacific calendar day, yyyy-MM-dd
+  startMin: number;
+  endMin: number;
+};
+
 export type AvailabilityData = {
   members: Member[];
   busyBlocks: BusyBlock[];
   conflicts: Conflict[];
   confirmedPlans: ConfirmedPlan[];
+  skips?: Skip[];
 };
 
 export type FreeWindow = { start: Date; end: Date; freeMemberIds: string[] };
@@ -132,6 +141,14 @@ export function computeSlotAvailability(
     if (list) list.push(c);
     else conflictsByUser.set(c.userId, [c]);
   }
+  const skipsByUserDay = new Map<string, Skip[]>();
+  for (const s of data.skips ?? []) {
+    if (!idSet.has(s.userId)) continue;
+    const k = `${s.userId}:${s.dateKey}`;
+    const list = skipsByUserDay.get(k);
+    if (list) list.push(s);
+    else skipsByUserDay.set(k, [s]);
+  }
   const plansByUser = new Map<string, ConfirmedPlan[]>();
   for (const p of data.confirmedPlans) {
     for (const uid of p.inUserIds) {
@@ -149,7 +166,13 @@ export function computeSlotAvailability(
       const block = blocksByUserDay
         .get(`${userId}:${slot.dayIndex}`)
         ?.find((b) => b.startMin <= slot.startMin && slot.startMin < b.endMin);
-      if (block) {
+      // A skip frees one date's slot from the weekly schedule; conflicts and plans still apply.
+      const skipped =
+        !!block &&
+        !!skipsByUserDay
+          .get(`${userId}:${slot.dateKey}`)
+          ?.some((s) => s.startMin <= slot.startMin && slot.startMin < s.endMin);
+      if (block && !skipped) {
         busy.push({ userId, reason: "weekly", label: block.label ?? null });
         continue;
       }

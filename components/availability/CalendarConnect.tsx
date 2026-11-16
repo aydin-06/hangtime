@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CalendarSync, FileText, Link2, Loader2, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
+import { FileText, Link2, Loader2, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +27,6 @@ import {
 import { MAX_UPLOAD_CHARS, trimIcs } from "@/lib/calendar/trim";
 import { fmtDay, fmtTime } from "@/lib/time";
 import type { CalendarImport } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 function describe(s: ImportSummary): string {
   const ignored = s.skipped.allDay + s.skipped.free + s.skipped.cancelled + s.skipped.declined;
@@ -44,12 +43,12 @@ const when = (iso: string) => `${fmtDay(new Date(iso))} · ${fmtTime(new Date(is
 export function CalendarConnect({
   sources,
   configured,
+  mode,
 }: {
   sources: CalendarImport[];
   configured: boolean;
-}) {
-  const [mode, setMode] = useState<"link" | "file">("link");
-  const [url, setUrl] = useState("");
+  mode: "link" | "file";
+}) {  const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [titles, setTitles] = useState(true);
   const [file, setFile] = useState<File | null>(null);
@@ -113,16 +112,7 @@ export function CalendarConnect({
   }
 
   return (
-    <section aria-labelledby="cal-heading" className="space-y-4">
-      <div className="space-y-1">
-        <h2 id="cal-heading" className="text-xl">
-          Import your calendar
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Skip painting by hand. Your Google, Outlook or Apple calendar fills in your busy times for the next 8 weeks.
-        </p>
-      </div>
-
+    <section aria-label="Connected calendars" className="space-y-4">
       {sources.length > 0 && (
         <ul className="space-y-2">
           {sources.map((src) => {
@@ -183,32 +173,6 @@ export function CalendarConnect({
 
       {sources.length < 5 && (
         <div className="card-surface space-y-4 p-4">
-          <div role="tablist" aria-label="How to import" className="flex rounded-full bg-sand p-1">
-            {(
-              [
-                ["link", "Paste a link", CalendarSync],
-                ["file", "Upload a file", FileText],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={mode === key}
-                onClick={() => {
-                  setMode(key);
-                  setError(null);
-                }}
-                className={cn(
-                  "flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-150",
-                  mode === key ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]" : "text-muted-foreground hover:text-ink",
-                )}
-              >
-                <Icon className="size-4" aria-hidden /> {label}
-              </button>
-            ))}
-          </div>
-
           {!configured && (
             <p className="rounded-xl bg-sun/25 p-3 text-sm">Calendar import isn&apos;t switched on for this site yet.</p>
           )}

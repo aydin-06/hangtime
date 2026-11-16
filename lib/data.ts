@@ -6,7 +6,10 @@ import type {
   BusyBlock,
   Conflict,
   ConfirmedPlan,
+  Skip,
 } from "@/lib/availability";
+import { clipToDay, earlyTail, ownedManual, type ImportedInterval, type ManualInterval, type WeekDayData } from "@/lib/manual-week";
+import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
 import type {
   BusyBlockRow,
   CalendarImport,
@@ -110,7 +113,7 @@ export async function getAvailabilityData(
   to: Date,
 ): Promise<AvailabilityData> {
   const { supabase } = await getSession();
-  const [members, blocks, conflicts, plans] = await Promise.all([
+  const [members, blocks, conflicts, plans, skips] = await Promise.all([
     getMembers(),
     // Views: labels are already nulled unless the viewer may see them.
     supabase.from("group_busy_blocks").select("*"),
@@ -125,7 +128,13 @@ export async function getAvailabilityData(
       .eq("status", "confirmed")
       .lt("starts_at", to.toISOString())
       .gt("ends_at", from.toISOString()),
+    supabase
+      .from("busy_skips")
+      .select("user_id, day, start_min, end_min")
+      .gte("day", ptDateKey(from))
+      .lte("day", ptDateKey(to)),
   ]);
+  if (skips.error) throw skips.error;
   if (blocks.error) throw blocks.error;
   if (conflicts.error) throw conflicts.error;
   if (plans.error) throw plans.error;
@@ -159,6 +168,9 @@ export async function getAvailabilityData(
         label: b.label,
       }),
     ),
+    skips: (
+      (skips.data ?? []) as { user_id: string; day: string; start_min: number; end_min: number }[]
+    ).map((s): Skip => ({ userId: s.user_id, dateKey: s.day, startMin: s.start_min, endMin: s.end_min })),
     conflicts: ((conflicts.data ?? []) as ConflictRow[]).map(
       (c): Conflict => ({
         userId: c.user_id,
@@ -226,4 +238,73 @@ export async function getCalendarImports(): Promise<CalendarImport[]> {
     .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as CalendarImport[];
+}
+
+export type WeekDay = WeekDayData;
+
+/**
+ * One Pacific week (Monday first) of the caller's dated schedule: hand-painted busy
+ * times, weekly-skips, and read-only events from connected calendars.
+ */
+export async function getWeekEdits(
+  userId: string,
+  weekKey: string,
+  calendarNames: Map<string, string>,
+): Promise<WeekDay[]> {
+  const { supabase } = await getSession();
+  const from = ptToDate(weekKey, 0);
+  const to = ptToDate(addDaysKey(weekKey, 7), 0);
+  const [conflicts, skips] = await Promise.all([
+    supabase
+      .from("conflicts")
+      .select("starts_at, ends_at, label, source, import_id")
+      .eq("user_id", userId)
+      .lt("starts_at", to.toISOString())
+      .gt("ends_at", from.toISOString()),
+    supabase
+      .from("busy_skips")
+      .select("day, start_min, end_min")
+      .eq("user_id", userId)
+      .gte("day", weekKey)
+      .lte("day", addDaysKey(weekKey, 6)),
+  ]);
+  if (conflicts.error) throw conflicts.error;
+  if (skips.error) throw skips.error;
+
+  const rows = (conflicts.data ?? []) as {
+    starts_at: string;
+    ends_at: string;
+    label: string | null;
+    source: "manual" | "import";
+    import_id: string | null;
+  }[];
+  const skipRows = (skips.data ?? []) as { day: string; start_min: number; end_min: number }[];
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const dateKey = addDaysKey(weekKey, i);
+    const manual: ManualInterval[] = [];
+    const imported: ImportedInterval[] = [];
+    let tailEnd: number | null = null;
+    for (const r of rows) {
+      const startsAt = new Date(r.starts_at);
+      const endsAt = new Date(r.ends_at);
+      const tail = earlyTail(startsAt, endsAt, dateKey);
+      if (tail != null) tailEnd = Math.max(tailEnd ?? 0, tail);
+      if (r.source === "import") {
+        const clip = clipToDay(startsAt, endsAt, dateKey);
+        if (clip) imported.push({ ...clip, label: r.label, calendar: calendarNames.get(r.import_id ?? "") ?? "Calendar" });
+      } else {
+        // Hand-painted events belong to the day they start on and may run past midnight.
+        const owned = ownedManual(startsAt, endsAt, dateKey);
+        if (owned) manual.push({ ...owned, label: r.label });
+      }
+    }
+    return {
+      dateKey,
+      manual,
+      imported,
+      tailEnd,
+      skips: skipRows.filter((s) => s.day === dateKey).map((s) => ({ start: s.start_min, end: s.end_min })),
+    };
+  });
 }
