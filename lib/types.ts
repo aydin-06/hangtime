@@ -5,8 +5,12 @@ export type Profile = {
   share_details: boolean;
   is_admin: boolean;
   is_trip_planner: boolean;
+  avatar_path: string | null; // storage path of the profile photo, or null
   created_at: string;
 };
+
+/** A member plus a signed (one hour) URL for their photo, or null when they have none. */
+export type MemberWithAvatar = Profile & { avatarUrl: string | null };
 
 export type Hours = Record<string, [number, number][]> | null;
 
@@ -62,6 +66,21 @@ export type Plan = {
   created_at: string;
   cancelled_at: string | null;
   trip_id: string | null; // set when the plan is a meeting about a trip
+  color: string; // a key of PLAN_COLORS
+  home_user_id: string | null; // set when the plan is held at a member's home pin
+};
+
+/** A plan as the group calendar draws it. */
+export type CalendarPlan = {
+  id: string;
+  title: string;
+  startsAt: string; // ISO
+  endsAt: string;
+  status: "proposed" | "confirmed";
+  color: string;
+  minIn: number;
+  inCount: number;
+  where: string;
 };
 
 export type Rsvp = {

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getSession } from "@/lib/auth";
+import { signPaths } from "@/lib/signed-media";
 import type {
   AvailabilityData,
   BusyBlock,
@@ -15,6 +16,8 @@ import { describeChange, type ChangeView } from "@/lib/trip-diff";
 import type {
   BusyBlockRow,
   CalendarImport,
+  CalendarPlan,
+  MemberWithAvatar,
   ConflictRow,
   GroupPublic,
   Home,
@@ -48,15 +51,62 @@ export const getGroup = cache(async (): Promise<GroupPublic> => {
   );
 });
 
-export const getMembers = cache(async (): Promise<Profile[]> => {
+/** Every member, each with a signed photo URL (one batch call, valid one hour) or null. */
+export const getMembers = cache(async (): Promise<MemberWithAvatar[]> => {
   const { supabase } = await getSession();
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as Profile[];
+  const members = (data ?? []) as Profile[];
+  const signed = await signPaths(members.map((m) => m.avatar_path));
+  return members.map((m) => ({ ...m, avatarUrl: m.avatar_path ? (signed[m.avatar_path] ?? null) : null }));
 });
+
+/**
+ * Every proposed or confirmed plan that overlaps [from, to), for the group calendar. Cancelled plans
+ * are never returned. `where` is the place name or the custom location text.
+ */
+export async function getCalendarPlans(from: Date, to: Date): Promise<CalendarPlan[]> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase
+    .from("plans")
+    .select("id, title, starts_at, ends_at, status, color, min_in, place_id, custom_location")
+    .in("status", ["proposed", "confirmed"])
+    .lt("starts_at", to.toISOString())
+    .gt("ends_at", from.toISOString())
+    .order("starts_at", { ascending: true });
+  if (error) throw error;
+  const plans = (data ?? []) as {
+    id: string; title: string; starts_at: string; ends_at: string; status: "proposed" | "confirmed";
+    color: string; min_in: number; place_id: string | null; custom_location: string | null;
+  }[];
+  if (plans.length === 0) return [];
+
+  const placeIds = [...new Set(plans.map((p) => p.place_id).filter((x): x is string => !!x))];
+  const [rsvps, places] = await Promise.all([
+    supabase.from("plan_rsvps").select("plan_id, response").in("plan_id", plans.map((p) => p.id)).eq("response", "in"),
+    placeIds.length ? supabase.from("places").select("id, name").in("id", placeIds) : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+  ]);
+  if (rsvps.error) throw rsvps.error;
+  if (places.error) throw places.error;
+  const counts = new Map<string, number>();
+  for (const r of (rsvps.data ?? []) as { plan_id: string }[]) counts.set(r.plan_id, (counts.get(r.plan_id) ?? 0) + 1);
+  const names = new Map(((places.data ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+
+  return plans.map((p) => ({
+    id: p.id,
+    title: p.title,
+    startsAt: p.starts_at,
+    endsAt: p.ends_at,
+    status: p.status,
+    color: p.color,
+    minIn: p.min_in,
+    inCount: counts.get(p.id) ?? 0,
+    where: (p.place_id && names.get(p.place_id)) || p.custom_location || "Location TBD",
+  }));
+}
 
 export const getHomes = cache(async (): Promise<Home[]> => {
   const { supabase } = await getSession();
