@@ -21,10 +21,10 @@ export default async function HomePage() {
 
       <ComingUp cards={cards} />
 
-      {/* Scheduler button, from concept A */}
+      {/* Scheduler button, from concept A. Desktop only: on phones the Scheduler tab opens its menu. */}
       <Link
         href="/scheduler"
-        className="flex h-14 items-center justify-between rounded-full bg-cypress pl-5 pr-2 text-white no-underline transition-colors duration-150 hover:bg-cypress/90 hover:text-white"
+        className="hidden h-14 items-center lg:flex justify-between rounded-full bg-cypress pl-5 pr-2 text-white no-underline transition-colors duration-150 hover:bg-cypress/90 hover:text-white"
       >
         <span className="flex flex-col">
           <span className="font-display text-lg leading-[1.1]">{SCHEDULER_NAME}</span>
