@@ -7,3 +7,15 @@ additional_redirect_urls = [
   "https://hangtime-lime.vercel.app/auth/callback",
   "http://localhost:3000/auth/callback",
 ]
+
+# Email a typed code instead of a clickable link: mail scanners can't burn a code.
+# Both templates are needed: first-time sign-ups get "confirmation", returning users "magic_link".
+# These templates deliberately omit {{ .ConfirmationURL }}; the link and the code are the
+# same one-time token, so a link in the email would reintroduce the scanner problem.
+[auth.email.template.magic_link]
+subject = "Your Hangtime sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "Your Hangtime sign-in code"
+content_path = "./supabase/templates/confirmation.html"

@@ -11,7 +11,7 @@ import type { ActionResult } from "@/lib/types";
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
 
-/** Sends a Supabase magic link. No passwords. */
+/** Emails a one-time sign-in code (and, if the template still has it, a link). No passwords. */
 export async function sendMagicLink(
   email: string,
   next?: string,
@@ -41,6 +41,54 @@ export async function sendMagicLink(
   });
   if (error) return { ok: false, error: friendlyError(error) };
   return { ok: true, data: undefined };
+}
+
+const codeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6,10}$/, "Enter the code from your email.");
+
+/**
+ * Verifies the one-time code from the sign-in email. Unlike a link, a typed code
+ * can't be used up by a mail scanner (Stanford's, for one) before the person gets to it.
+ * Redirects to the app (members) or /join (non-members) on success.
+ */
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+  next?: string,
+): Promise<ActionResult> {
+  const parsedEmail = emailSchema.safeParse(email);
+  const parsedCode = codeSchema.safeParse(code);
+  if (!parsedEmail.success) {
+    return { ok: false, error: parsedEmail.error.issues[0]?.message ?? "Invalid email." };
+  }
+  if (!parsedCode.success) {
+    return { ok: false, error: parsedCode.error.issues[0]?.message ?? "Invalid code." };
+  }
+  const target = safeNext(next);
+
+  const supabase = await createClient();
+  // type "email" covers both existing users (magic link) and first-time sign-ups.
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: parsedEmail.data,
+    token: parsedCode.data,
+    type: "email",
+  });
+  if (error || !data.user) {
+    return { ok: false, error: "That code isn't right or has expired. Request a new one." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  const cookieStore = await cookies();
+  cookieStore.delete("ht_next");
+  if (profile) redirect(target);
+  redirect(target === "/" ? "/join" : `/join?next=${encodeURIComponent(target)}`);
 }
 
 const joinSchema = z.object({
