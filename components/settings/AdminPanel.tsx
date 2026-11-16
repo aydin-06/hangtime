@@ -23,10 +23,12 @@ type MemberRow = { id: string; name: string; color: string; isAdmin: boolean; is
 
 export function AdminPanel({
   initialCode,
+  storageBytes,
   members,
   meId,
 }: {
   initialCode: string | null;
+  storageBytes: number;
   members: MemberRow[];
   meId: string;
 }) {
@@ -111,6 +113,16 @@ export function AdminPanel({
         <p className="text-sm text-muted-foreground">
           Trip planners can create trips and approve edits to trip details. Admins are always trip planners.
         </p>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium">
+          Storage used: {Math.round(storageBytes / (1024 * 1024)).toLocaleString()} of 1,000 MB
+        </p>
+        <div className="h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label="Photo and video storage used" aria-valuemin={0} aria-valuemax={1000} aria-valuenow={Math.round(storageBytes / (1024 * 1024))}>
+          <div className="h-full rounded-full bg-cypress" style={{ width: `${Math.min(100, (storageBytes / (1000 * 1024 * 1024)) * 100)}%` }} />
+        </div>
+        <p className="text-sm text-muted-foreground">New uploads are paused at 900 MB, so there is always room left.</p>
       </div>
 
       <div className="space-y-2">

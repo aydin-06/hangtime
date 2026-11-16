@@ -188,6 +188,15 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
         {!cancelled && !over && <WhatsAppShare message={message} />}
 
+        {over && !cancelled && (
+          <Link
+            href={`/posts/new?plan=${plan.id}`}
+            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-cypress text-base font-semibold text-white no-underline transition-colors duration-150 hover:bg-cypress/90"
+          >
+            Post about this
+          </Link>
+        )}
+
         {canManage && editData && (
           <PlanActions
             planId={plan.id}

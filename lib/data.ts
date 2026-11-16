@@ -19,6 +19,9 @@ import type {
   Home,
   Place,
   PlanWithRsvps,
+  Post,
+  PostFull,
+  PostMedia,
   Plan,
   Profile,
   Rsvp,
@@ -357,4 +360,27 @@ export async function getTripsMenu(isPlanner: boolean): Promise<TripsMenuData> {
     pending = count ?? 0;
   }
   return { upcoming, past, pending };
+}
+
+/** A post with its media (in order) and the people who were there. Null if missing or hidden from the caller. */
+export async function getPost(id: string): Promise<PostFull | null> {
+  const { supabase } = await getSession();
+  const { data: post } = await supabase.from("posts").select("*").eq("id", id).maybeSingle();
+  if (!post) return null;
+  const [media, people] = await Promise.all([
+    supabase.from("post_media").select("*").eq("post_id", id).order("sort", { ascending: true }).order("created_at"),
+    supabase.from("post_people").select("user_id").eq("post_id", id),
+  ]);
+  return {
+    ...(post as Post),
+    media: (media.data ?? []) as PostMedia[],
+    people: ((people.data ?? []) as { user_id: string }[]).map((p) => p.user_id),
+  };
+}
+
+/** Bytes stored in post media, for the admin storage meter. */
+export async function getMediaUsage(): Promise<number> {
+  const { supabase } = await getSession();
+  const { data } = await supabase.from("media_usage").select("bytes").maybeSingle();
+  return Number((data as { bytes: number } | null)?.bytes ?? 0);
 }

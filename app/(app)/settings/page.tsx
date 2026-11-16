@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import { AdminPanel } from "@/components/settings/AdminPanel";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { requireMember } from "@/lib/auth";
-import { getGroup, getHomes, getInviteCode, getMembers } from "@/lib/data";
+import { getGroup, getHomes, getInviteCode, getMediaUsage, getMembers } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, profile } = await requireMember("/settings");
-  const [group, homes, members, inviteCode] = await Promise.all([
+  const [group, homes, members, inviteCode, storageBytes] = await Promise.all([
     getGroup(),
     getHomes(),
     profile.is_admin ? getMembers() : Promise.resolve([]),
     profile.is_admin ? getInviteCode() : Promise.resolve(null),
+    profile.is_admin ? getMediaUsage() : Promise.resolve(0),
   ]);
   const myHome = homes.find((h) => h.user_id === userId) ?? null;
 
@@ -29,6 +30,7 @@ export default async function SettingsPage() {
       {profile.is_admin && (
         <AdminPanel
           initialCode={inviteCode}
+          storageBytes={storageBytes}
           meId={userId}
           members={members.map((m) => ({
             id: m.id,

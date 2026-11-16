@@ -115,3 +115,32 @@ export type BusyBlockRow = {
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string };
+
+export type Post = {
+  id: string;
+  title: string;
+  body: string;
+  happened_on: string; // yyyy-MM-dd
+  location_text: string | null;
+  place_id: string | null;
+  plan_id: string | null;
+  hidden: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PostMedia = {
+  id: string;
+  post_id: string;
+  kind: "image" | "video";
+  storage_path: string;
+  thumb_path: string | null;
+  width: number | null;
+  height: number | null;
+  duration_s: number | null;
+  bytes: number;
+  sort: number;
+};
+
+export type PostFull = Post & { media: PostMedia[]; people: string[] };
