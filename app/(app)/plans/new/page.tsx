@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "New plan" };
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function NewPlanPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireMember("/plans/new");
+  const { userId } = await requireMember("/plans/new");
   const sp = await searchParams;
   const now = new Date();
   const [places, homes, members, availability, allTrips] = await Promise.all([
@@ -33,6 +33,7 @@ export default async function NewPlanPage({ searchParams }: { searchParams: Sear
         homes={homes}
         availability={serializeAvailability(availability)}
         members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+        meId={userId}
         trips={trips.map((t) => ({ id: t.id, name: t.name }))}
       />
     </div>

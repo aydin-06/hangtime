@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/plans/PlanCard";
 import { RsvpButtons } from "@/components/plans/RsvpButtons";
 import { WhatsAppShare } from "@/components/plans/WhatsAppShare";
 import { requireMember } from "@/lib/auth";
+import { planColor } from "@/lib/colors";
 import {
   getAvailabilityData,
   getHomes,
@@ -49,6 +50,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const [members, homes, allTrips] = await Promise.all([getMembers(), getHomes(), getTrips()]);
   const trip = plan.trip_id ? (allTrips.find((t) => t.id === plan.trip_id) ?? null) : null;
   const place = plan.place_id ? await getPlace(plan.place_id) : null;
+  // A plan held at a member's home shows that pin's CURRENT position. If they have since removed
+  // their pin there is nothing to show, so no mini-map.
+  const homePin = plan.home_user_id ? (homes.find((h) => h.user_id === plan.home_user_id) ?? null) : null;
 
   const now = new Date();
   const starts = new Date(plan.starts_at);
@@ -108,6 +112,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       <div className="relative -mx-5 h-[150px] overflow-hidden bg-sand lg:mx-0 lg:rounded-2xl">
         {place ? (
           <MiniMap lat={place.lat} lng={place.lng} category={place.category} name={place.name} />
+        ) : homePin ? (
+          <MiniMap lat={homePin.lat} lng={homePin.lng} category="other" name={plan.custom_location ?? "Home"} />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
             <MapPin className="size-8" aria-hidden />
@@ -132,8 +138,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 : `Proposed by ${creator?.display_name ?? "a friend"}${plan.created_via === "bot" ? `, with ${publicEnv.appName}` : ""}`}
             </span>
           </div>
-          <h1 className={cn("page-title leading-[1.15]", cancelled && "line-through decoration-2")}>
-            {plan.title}
+          <h1 className={cn("page-title flex items-start gap-2.5 leading-[1.15]", cancelled && "line-through decoration-2")}>
+            <span aria-hidden className="mt-[0.6em] size-2.5 shrink-0 rounded-full" style={{ background: planColor(plan.color).solid }} />
+            <span>{plan.title}</span>
           </h1>
           <p className="text-[0.95rem] font-medium">{fmtRange(starts, ends)}</p>
           <p className="text-sm text-muted-foreground">
@@ -222,6 +229,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             homes={homes}
             availability={serializeAvailability(editData[1])}
             members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+            meId={userId}
             trips={tripChoices}
           />
         )}

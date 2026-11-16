@@ -10,9 +10,9 @@ type Person = { id: string; name: string; color: string };
 
 /** The small key at the left of a filter chip: what that layer looks like on the calendar. */
 function Key({ kind }: { kind: "free" | "confirmed" | "proposed" }) {
-  if (kind === "free") return <span aria-hidden className="block size-2.5 shrink-0 rounded-[3px] bg-[#6E9A88]" />;
-  if (kind === "confirmed") return <span aria-hidden className="block size-2.5 shrink-0 rounded-[3px] bg-[#C2552D]" />;
-  return <span aria-hidden className="block size-2.5 shrink-0 rounded-[3px] border-[1.5px] border-dashed border-[#8C5FA8] bg-white" />;
+  if (kind === "free") return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] bg-[#6E9A88]" />;
+  if (kind === "confirmed") return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] bg-[#C2552D]" />;
+  return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] border-[1.5px] border-dashed border-[#8C5FA8] bg-white" />;
 }
 
 /** A show/hide chip. On: white with an ink border. Off: no fill, a faint border, muted text, key at 35%. */
@@ -33,7 +33,7 @@ export function FilterChip({
       aria-pressed={on}
       onClick={onToggle}
       className={cn(
-        "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-9",
+        "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-9",
         on ? "border-ink bg-white text-ink" : "border-line bg-transparent text-muted-foreground hover:bg-sand",
       )}
     >
@@ -73,7 +73,7 @@ export function MinFreeSlider({
         onChange={(e) => onChange(Number(e.target.value))}
         className="h-11 w-[92px] cursor-pointer accent-[#2F5D50] disabled:cursor-default lg:h-9"
       />
-      <span className="w-[4.5rem] text-[0.8125rem] font-semibold tabular-nums text-ink" aria-live="polite">
+      <span className="w-[62px] text-[0.8125rem] font-semibold tabular-nums text-ink" aria-live="polite">
         {sliderLabel(value, max)}
       </span>
     </span>

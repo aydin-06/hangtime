@@ -167,7 +167,7 @@ export function GroupCalendar({
         <span className="shrink-0 pr-1 text-[0.8125rem] font-semibold text-muted-foreground">Show</span>
         <FilterChip kind="free" label="Free time" on={prefs.free} onToggle={() => setPrefs({ free: !prefs.free })} />
         <MinFreeSlider value={minFree} max={ids.length} disabled={!prefs.free} onChange={(v) => setPrefs({ minFree: v })} />
-        <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-line lg:block" />
+        <span aria-hidden className="mx-1 hidden h-[22px] w-px shrink-0 bg-line lg:block" />
         <FilterChip kind="confirmed" label="Confirmed plans" on={prefs.confirmed} onToggle={() => setPrefs({ confirmed: !prefs.confirmed })} />
         <FilterChip kind="proposed" label="Proposed plans" on={prefs.proposed} onToggle={() => setPrefs({ proposed: !prefs.proposed })} />
         <span className="shrink-0 lg:ml-auto">

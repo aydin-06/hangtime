@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { memberAction } from "@/lib/auth";
+import { PLAN_COLOR_KEYS } from "@/lib/colors";
 
 const planSchema = z
   .object({
@@ -14,6 +15,8 @@ const planSchema = z
     endsAt: z.iso.datetime({ offset: true }),
     minIn: z.number().int().min(1, "Need at least 1 person.").max(50),
     tripId: z.uuid().nullable().optional(),
+    homeUserId: z.uuid().nullable().optional(),
+    color: z.enum(PLAN_COLOR_KEYS as [string, ...string[]]).optional(),
   })
   .refine((p) => new Date(p.endsAt) > new Date(p.startsAt), {
     message: "The end time has to be after the start.",
@@ -36,6 +39,9 @@ function toRow(p: z.output<typeof planSchema>) {
     ends_at: new Date(p.endsAt).toISOString(),
     min_in: p.minIn,
     trip_id: p.tripId ?? null,
+    home_user_id: p.homeUserId ?? null,
+    // Only written when given: a plan from the chatbot, or an old caller, keeps the default (terracotta).
+    ...(p.color ? { color: p.color } : {}),
   };
 }
 

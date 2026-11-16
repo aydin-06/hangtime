@@ -1,5 +1,6 @@
 import type { Place, PlanWithRsvps } from "./types";
 import type { PlanFormInitial } from "@/components/plans/PlanForm";
+import { DEFAULT_PLAN_COLOR, PLAN_COLORS, type PlanColorKey } from "./colors";
 import { toDateInput, toTimeInput, todayKey } from "./time";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,6 +47,8 @@ export function planToFormInitial(plan: PlanWithRsvps): PlanFormInitial {
     description: plan.description ?? "",
     minIn: plan.min_in,
     tripId: plan.trip_id,
+    homeUserId: plan.home_user_id,
+    color: (plan.color in PLAN_COLORS ? plan.color : DEFAULT_PLAN_COLOR) as PlanColorKey,
   };
 }
 
@@ -70,6 +73,8 @@ export function initialFromParams(
   return {
     title: (get("title") || (trip ? `${trip.name} planning` : "")).slice(0, 80),
     tripId: trip?.id ?? null,
+    homeUserId: null,
+    color: DEFAULT_PLAN_COLOR,
     date: DATE_RE.test(get("date")) ? get("date") : todayKey(),
     start: TIME_RE.test(get("start")) ? get("start") : "19:00",
     end: TIME_RE.test(get("end")) ? get("end") : "21:00",

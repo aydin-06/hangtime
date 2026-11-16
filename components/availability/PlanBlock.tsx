@@ -25,7 +25,7 @@ const heightAt = (piece: PlanPiece, pxPerHour: number) => Math.max(MIN_PLAN_HEIG
 function Pill({ children, color, className }: { children: React.ReactNode; color: string; className?: string }) {
   return (
     <span
-      className={cn("inline-block max-w-full truncate rounded-full px-2 py-px font-semibold leading-[1.35] text-white", className)}
+      className={cn("inline-block max-w-full truncate rounded-full px-1.5 py-0.5 font-semibold leading-[1.2] text-white", className)}
       style={{ background: color }}
     >
       {children}

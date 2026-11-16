@@ -84,7 +84,7 @@ export function CalendarWeekView({
               )}
             >
               <span>{DAY_NAMES[i]}</span>
-              <span className="ml-1 font-bold">{k.slice(8).replace(/^0/, "")}</span>
+              <span className={cn("ml-1 text-[0.9375rem] font-semibold", k !== todayKey && "text-ink")}>{k.slice(8).replace(/^0/, "")}</span>
             </span>
           ) : (
           <Link
@@ -104,7 +104,7 @@ export function CalendarWeekView({
             )}
           >
             <span>{DAY_NAMES[i]}</span>
-            <span className="ml-1 font-bold">{k.slice(8).replace(/^0/, "")}</span>
+            <span className={cn("ml-1 text-[0.9375rem] font-semibold", k !== todayKey && "text-ink")}>{k.slice(8).replace(/^0/, "")}</span>
           </Link>
           ),
         )}

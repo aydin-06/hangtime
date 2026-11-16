@@ -38,6 +38,7 @@ export function PlanActions({
   homes,
   availability,
   members,
+  meId,
   trips,
   cancelled,
 }: {
@@ -48,6 +49,7 @@ export function PlanActions({
   homes: Home[];
   availability: SerializedAvailability;
   members: { id: string; name: string; color: string }[];
+  meId: string;
   trips: { id: string; name: string }[];
   cancelled: boolean;
 }) {
@@ -94,6 +96,7 @@ export function PlanActions({
               homes={homes}
               availability={availability}
               members={members}
+              meId={meId}
               trips={trips}
               onDone={() => setEditing(false)}
             />

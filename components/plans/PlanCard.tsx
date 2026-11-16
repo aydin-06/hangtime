@@ -3,6 +3,7 @@ import { MapPin, Mountain, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { RsvpButtons } from "./RsvpButtons";
+import { planColor } from "@/lib/colors";
 import { fmtRange } from "@/lib/time";
 import type { PlanWithRsvps, Profile, RsvpResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -46,8 +47,10 @@ export function PlanCard({
         className="block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-cypress"
       >
         <div className="flex items-start justify-between gap-3">
-          <h3 className={cn("font-display text-xl leading-snug", cancelled && "line-through decoration-2")}>
-            {plan.title}
+          <h3 className={cn("flex items-start gap-2 font-display text-xl leading-snug", cancelled && "line-through decoration-2")}>
+            {/* the plan's colour, the same one it has on the calendar */}
+            <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full" style={{ background: planColor(plan.color).solid }} />
+            <span>{plan.title}</span>
           </h3>
           <StatusBadge status={plan.status} />
         </div>
