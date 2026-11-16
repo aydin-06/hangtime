@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarConnect } from "@/components/availability/CalendarConnect";
 import { ConflictsSection } from "@/components/availability/ConflictForm";
 import { Heatmap } from "@/components/availability/Heatmap";
 import { WeekGrid } from "@/components/availability/WeekGrid";
 import { requireMember } from "@/lib/auth";
-import { getAvailabilityData, getMembers, getMySchedule } from "@/lib/data";
+import { calendarConfigured } from "@/lib/calendar/sync";
+import { getAvailabilityData, getCalendarImports, getMembers, getMySchedule } from "@/lib/data";
 import { serializeAvailability } from "@/lib/availability-serial";
 import { addDaysKey, ptToDate, todayKey, weekStartKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -56,18 +58,31 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 }
 
 async function Mine({ userId, share }: { userId: string; share: boolean }) {
-  const { blocks, conflicts } = await getMySchedule(userId);
+  const [{ blocks, conflicts }, imports] = await Promise.all([getMySchedule(userId), getCalendarImports()]);
   return (
     <div className="space-y-8">
-      <WeekGrid
-        initialShare={share}
-        initialBlocks={blocks.map((b) => ({
-          day: b.day_of_week,
-          start: b.start_min,
-          end: b.end_min,
-          label: b.label,
-        }))}
-      />
+      <CalendarConnect sources={imports} configured={calendarConfigured()} />
+
+      <section aria-labelledby="weekly-heading" className="space-y-3">
+        <div>
+          <h2 id="weekly-heading" className="text-xl">
+            Your weekly times
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Paint classes, practice and other things that repeat every week. These stay yours even if you import a calendar.
+          </p>
+        </div>
+        <WeekGrid
+          initialShare={share}
+          initialBlocks={blocks.map((b) => ({
+            day: b.day_of_week,
+            start: b.start_min,
+            end: b.end_min,
+            label: b.label,
+          }))}
+        />
+      </section>
+
       <ConflictsSection initial={conflicts} />
     </div>
   );

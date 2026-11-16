@@ -42,6 +42,8 @@ In your Vercel project, **Settings → Environment Variables** (see [`.env.examp
 | `HOPSCOTCH_API_KEY` | server only | Your Hopscotch key |
 | `HOPSCOTCH_BASE_URL` | server only | Copied from the Hopscotch dashboard or docs, **including the `/v1` suffix** |
 | `HOPSCOTCH_MODEL` | server only | A model ID from the Hopscotch catalog that supports tool calling |
+| `CALENDAR_ENCRYPTION_KEY` | server only | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored calendar links. Optional: without it, calendar import shows as switched off |
+| `CRON_SECRET` | server only | Random secret (`openssl rand -hex 32`) for background calendar refresh. Optional, see "Calendar import" |
 
 If a required public variable is missing, the app shows a **Setup needed** page that names it. If the Hopscotch variables are missing, only the Ask tab is affected: it shows "The assistant is unavailable right now" and everything else keeps working. The server also logs the missing names at startup.
 
@@ -69,6 +71,34 @@ By default Supabase magic links use PKCE, so the link must be opened in the **sa
 ```
 
 `/auth/callback` accepts both forms.
+
+## Calendar import
+
+Members can skip painting their week by importing a Google, Outlook or Apple calendar (Schedule, Mine).
+
+- **Paste a link** (recommended): a Google "Secret address in iCal format", an Outlook published ICS link, or an Apple public-calendar `webcal://` link. It **updates itself**.
+- **Upload a file**: an `.ics` export. A one-time snapshot; upload again to refresh. Big exports are shrunk in the browser first (finished one-off events are dropped) to fit Vercel's 4.5 MB request limit.
+
+Imported events become one-off busy times for the **next 8 weeks**, stored in `conflicts` with `source = 'import'`. They are replaced on every refresh and removed when the calendar is disconnected. Hand-painted weekly blocks and hand-added conflicts are never touched. All-day events, events marked free, cancelled events and events the owner declined are ignored. Event titles are optional and, like everything else, hidden from friends unless the owner turns on "Show what I'm busy with".
+
+**How links stay fresh:** when any member opens the app, links nobody has tried in the last 30 minutes are re-read in the background; a daily Vercel cron (`vercel.json`) covers quiet days; and each calendar has a Refresh button. (Vercel's free Hobby plan only allows cron once a day, which is why the refresh-on-open exists.) After 5 failures in a row auto-refresh pauses for that calendar until its owner presses Refresh.
+
+**Security:** calendar links are bearer secrets, so they are AES-256-GCM encrypted with `CALENDAR_ENCRYPTION_KEY` before they reach the database and are never sent to the browser. Only calendar providers' hosts (Google, Outlook, iCloud) are allowed, over HTTPS, with every redirect re-checked and time and size capped. Background refresh runs without the Supabase service-role key: the app holds one random `CRON_SECRET`, only its SHA-256 hash is stored in the database (`sync_config`), and three `SECURITY DEFINER` functions (`sync_list_due`, `sync_apply`, `sync_fail`) are the entire privileged surface; without the secret they raise `forbidden`.
+
+**One-time setup** (after running `0002_calendar_imports.sql`):
+
+```bash
+openssl rand -base64 32          # -> CALENDAR_ENCRYPTION_KEY
+SECRET=$(openssl rand -hex 32)   # -> CRON_SECRET
+printf '%s' "$SECRET" | shasum -a 256 | cut -d' ' -f1   # the hash for the next step
+```
+
+```sql
+insert into sync_config (id, secret_hash) values (1, '<the hash>')
+on conflict (id) do update set secret_hash = excluded.secret_hash;
+```
+
+Set both variables in Vercel and redeploy. Limitations: events with "floating" times (no time zone) are read in the server's time zone, and declined events are only recognised when the calendar's owner address is in the file.
 
 ## Local development
 

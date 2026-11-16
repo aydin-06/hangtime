@@ -7,7 +7,7 @@ import { PlanCard } from "@/components/plans/PlanCard";
 import { requireMember } from "@/lib/auth";
 import { findFreeWindows, type FreeWindow } from "@/lib/availability";
 import { HEAT_STEPS, heatStep } from "@/lib/colors";
-import { getAvailabilityData, getMembers, getMySchedule, getPlaces, getPlans } from "@/lib/data";
+import { getAvailabilityData, getCalendarImports, getMembers, getMySchedule, getPlaces, getPlans } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
 import { planWhere, splitPlans } from "@/lib/plans";
 import {
@@ -50,12 +50,13 @@ export default async function HomePage() {
   const now = new Date();
   const weekOut = new Date(now.getTime() + 7 * 24 * HOUR);
 
-  const [members, data, plans, places, mine] = await Promise.all([
+  const [members, data, plans, places, mine, imports] = await Promise.all([
     getMembers(),
     getAvailabilityData(now, weekOut),
     getPlans(),
     getPlaces(),
     getMySchedule(userId),
+    getCalendarImports(),
   ]);
 
   const minPeople = Math.max(1, Math.min(3, members.length));
@@ -72,10 +73,10 @@ export default async function HomePage() {
         <p className="text-sm font-medium text-muted-foreground">
           {formatInTimeZone(now, TZ, "EEEE, MMMM d")}
         </p>
-        <h1 className="page-title">{headline(firstName, windows[0], now, mine.blocks.length > 0)}</h1>
+        <h1 className="page-title">{headline(firstName, windows[0], now, mine.blocks.length > 0 || imports.length > 0)}</h1>
       </header>
 
-      {mine.blocks.length === 0 && <NewMemberBanner />}
+      {mine.blocks.length === 0 && imports.length === 0 && <NewMemberBanner />}
 
       <section aria-labelledby="best-heading" className="space-y-2.5">
         <h2

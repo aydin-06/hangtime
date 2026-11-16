@@ -42,16 +42,16 @@ export function NewMemberBanner() {
     <div className="flex items-start gap-3 rounded-2xl border border-line bg-sun/25 p-4">
       <Paintbrush className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Paint the times you&apos;re busy</p>
+        <p className="font-semibold">Add your busy times</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Until you do, the group can&apos;t tell when you&apos;re free.
+          Import your calendar or paint your week, so the group can tell when you&apos;re free.
         </p>
         <Link
           href="/schedule"
           onClick={dismiss}
           className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline"
         >
-          Open my schedule
+          Set up my schedule
         </Link>
       </div>
       <button

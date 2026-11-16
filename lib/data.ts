@@ -9,6 +9,7 @@ import type {
 } from "@/lib/availability";
 import type {
   BusyBlockRow,
+  CalendarImport,
   ConflictRow,
   GroupPublic,
   Home,
@@ -192,6 +193,7 @@ export async function getMySchedule(userId: string) {
       .from("conflicts")
       .select("*")
       .eq("user_id", userId)
+      .eq("source", "manual") // imported events are summarised by their calendar instead
       .gt("ends_at", new Date().toISOString())
       .order("starts_at", { ascending: true }),
   ]);
@@ -211,4 +213,17 @@ export async function getInviteCode(): Promise<string | null> {
     .select("invite_code")
     .maybeSingle();
   return (data as { invite_code: string } | null)?.invite_code ?? null;
+}
+
+/** The caller's connected calendars. Never selects the encrypted link. */
+export async function getCalendarImports(): Promise<CalendarImport[]> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase
+    .from("calendar_imports")
+    .select(
+      "id, kind, name, include_titles, last_attempt_at, last_synced_at, last_status, last_error, failure_count, event_count, created_at",
+    )
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as CalendarImport[];
 }

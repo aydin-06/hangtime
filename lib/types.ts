@@ -83,6 +83,23 @@ export type ConflictRow = {
   starts_at: string;
   ends_at: string;
   label: string | null;
+  source?: "manual" | "import";
+  import_id?: string | null;
+};
+
+/** A connected calendar (an uploaded file or an auto-updating link). The link itself never leaves the server. */
+export type CalendarImport = {
+  id: string;
+  kind: "file" | "feed";
+  name: string;
+  include_titles: boolean;
+  last_attempt_at: string | null;
+  last_synced_at: string | null;
+  last_status: "pending" | "ok" | "error";
+  last_error: string | null;
+  failure_count: number;
+  event_count: number;
+  created_at: string;
 };
 
 export type BusyBlockRow = {
