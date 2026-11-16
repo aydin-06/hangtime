@@ -57,6 +57,7 @@ export function PlaceForm({
   onOpenChange,
   place,
   location,
+  suggestedName,
   onSaved,
   onDeleted,
 }: {
@@ -64,6 +65,8 @@ export function PlaceForm({
   onOpenChange: (open: boolean) => void;
   place: Place | null; // null = adding
   location: { lat: number; lng: number } | null;
+  /** The name of the search result the pin was placed with, used when the name field starts empty. */
+  suggestedName?: string;
   onSaved: (place: Place) => void;
   onDeleted: (id: string) => void;
 }) {
@@ -83,6 +86,7 @@ export function PlaceForm({
         <PlaceFormBody
           place={place}
           location={location}
+          suggestedName={suggestedName}
           onSaved={onSaved}
           onDeleted={onDeleted}
           onClose={() => onOpenChange(false)}
@@ -95,17 +99,19 @@ export function PlaceForm({
 function PlaceFormBody({
   place,
   location,
+  suggestedName,
   onSaved,
   onDeleted,
   onClose,
 }: {
   place: Place | null;
   location: { lat: number; lng: number } | null;
+  suggestedName?: string;
   onSaved: (place: Place) => void;
   onDeleted: (id: string) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(place?.name ?? "");
+  const [name, setName] = useState(place?.name ?? suggestedName ?? "");
   const [description, setDescription] = useState(place?.description ?? "");
   const [category, setCategory] = useState<PlaceCategory>(place?.category ?? "food");
   const [indoor, setIndoor] = useState(place?.indoor ?? false);

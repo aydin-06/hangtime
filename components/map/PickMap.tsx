@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { MapContainer, TileLayer } from "react-leaflet";
+import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
 import type { Map as LeafletMap } from "leaflet";
 import { CenterCrosshair, MapBridge, PickBar } from "./PickMode";
+import { PlaceSearch } from "./PlaceSearch";
 
 export const OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 export const OSM_ATTRIBUTION =
@@ -39,11 +40,17 @@ export default function PickMap({
         zoom={initial ? Math.max(zoom, 17) : zoom}
         className="h-full w-full"
         scrollWheelZoom
+        zoomControl={false}
       >
         <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxZoom={19} />
+        <ZoomControl position="topright" />
         <MapBridge onMap={onMap} />
       </MapContainer>
       <CenterCrosshair />
+      {/* Search sits at the top, leaving room at the right for the zoom buttons (they would be hidden behind the action bar at the bottom). */}
+      <div className="absolute left-3 right-14 top-3 z-10">
+        <PlaceSearch onChoose={(r) => map?.setView([r.lat, r.lng], 17)} />
+      </div>
       <PickBar
         hint={hint}
         onCancel={onCancel}

@@ -6,6 +6,7 @@ import L, { type Map as LeafletMap } from "leaflet";
 import { Home as HomeIcon, MapPin, Plus } from "lucide-react";
 import { CenterCrosshair, MapBridge, PickBar } from "./PickMode";
 import { OSM_ATTRIBUTION, OSM_URL } from "./PickMap";
+import { PlaceSearch } from "./PlaceSearch";
 import { PlaceCard } from "./PlaceCard";
 import { PlaceForm } from "./PlaceForm";
 import { CategoryIcon, homeMarkerHtml, placeMarkerHtml } from "./icons";
@@ -48,6 +49,7 @@ export default function CampusMap({
 
   const [picking, setPicking] = useState(false);
   const [pickedAt, setPickedAt] = useState<{ lat: number; lng: number } | null>(null);
+  const [suggestedName, setSuggestedName] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Place | null>(null);
 
@@ -144,8 +146,22 @@ export default function CampusMap({
           })}
       </MapContainer>
 
+      {/* While placing a pin, search replaces the filters at the top */}
+      {picking && (
+        <div className="absolute inset-x-0 top-0 z-10 p-3">
+          <div className="mx-auto max-w-lg">
+            <PlaceSearch
+              onChoose={(r) => {
+                map?.setView([r.lat, r.lng], 17);
+                setSuggestedName(r.name);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Top controls */}
-      <div className="absolute inset-x-0 top-0 z-10 space-y-2 p-3">
+      <div className={cn("absolute inset-x-0 top-0 z-10 space-y-2 p-3", picking && "hidden")}>
         <div className="flex items-center gap-2">
           <Chip active={showPlaces} onClick={() => setShowPlaces((v) => !v)}>
             <MapPin className="size-4" aria-hidden /> Places
@@ -159,6 +175,7 @@ export default function CampusMap({
             onClick={() => {
               setSelectedId(null);
               setSelectedHome(null);
+              setSuggestedName("");
               setPicking(true);
             }}
             disabled={picking}
@@ -253,6 +270,7 @@ export default function CampusMap({
         onOpenChange={setFormOpen}
         place={editing}
         location={pickedAt}
+        suggestedName={suggestedName}
         onSaved={(p) => {
           setPlaces((prev) =>
             prev.some((x) => x.id === p.id) ? prev.map((x) => (x.id === p.id ? p : x)) : [...prev, p],
