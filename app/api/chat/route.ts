@@ -11,13 +11,13 @@ import { z } from "zod";
 import { getProfile, getSession } from "@/lib/auth";
 import { createChatTools } from "@/lib/chat/tools";
 import { buildSystemPrompt } from "@/lib/chat/prompt";
+import { DAILY_LIMIT } from "@/lib/chat/limits";
 import { getGroup } from "@/lib/data";
 import { chatEnv, getMissingChatEnv } from "@/lib/env.server";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const DAILY_LIMIT = 40;
 const MAX_MESSAGES = 40;
 
 const body = z.object({

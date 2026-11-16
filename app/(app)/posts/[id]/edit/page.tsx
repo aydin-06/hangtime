@@ -6,6 +6,9 @@ import { getMembers, getPlaces, getPost } from "@/lib/data";
 import { signPaths } from "@/lib/signed-media";
 import { todayKey } from "@/lib/time";
 
+// Claude calls can take a while
+export const maxDuration = 60;
+
 export const metadata: Metadata = { title: "Edit post" };
 
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {

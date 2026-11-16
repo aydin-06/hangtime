@@ -42,6 +42,7 @@ In your Vercel project, **Settings → Environment Variables** (see [`.env.examp
 | `HOPSCOTCH_API_KEY` | server only | Your Hopscotch key |
 | `HOPSCOTCH_BASE_URL` | server only | Copied from the Hopscotch dashboard or docs, **including the `/v1` suffix** |
 | `HOPSCOTCH_MODEL` | server only | A model ID from the Hopscotch catalog that supports tool calling |
+| `HOPSCOTCH_CURATION_MODEL` | server only, optional | A Claude model ID from the Hopscotch catalog for arranging the wall, suggesting blurbs and shortening descriptions. Falls back to `HOPSCOTCH_MODEL` |
 | `CALENDAR_ENCRYPTION_KEY` | server only | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored calendar links. Optional: without it, calendar import shows as switched off |
 | `CRON_SECRET` | server only | Random secret (`openssl rand -hex 32`) for background calendar refresh. Optional, see "Calendar import" |
 

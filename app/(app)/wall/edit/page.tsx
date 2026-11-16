@@ -6,6 +6,9 @@ import { WallEditor } from "@/components/wall/WallEditor";
 import { requireMember } from "@/lib/auth";
 import { getEditorPieces, getPostChoices } from "@/lib/wall/editor-data";
 
+// Claude calls can take a while
+export const maxDuration = 60;
+
 export const metadata: Metadata = { title: "Arrange the wall" };
 
 export default async function WallEditPage() {

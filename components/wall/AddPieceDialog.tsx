@@ -2,13 +2,15 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Play } from "lucide-react";
+import { Loader2, Play, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { suggestBlurbs } from "@/lib/actions/curation";
 import { addPiece, updatePiece } from "@/lib/actions/wall";
+import { CLAUDE_UNAVAILABLE } from "@/lib/curation/messages";
 import { firstSentence } from "@/lib/curation/excerpt";
 import type { PostChoice } from "@/lib/wall/editor-data";
 import { fmtDateKey } from "@/lib/time";
@@ -32,6 +34,24 @@ function TextTools({
 }) {
   const desc = useRef<HTMLParagraphElement>(null);
   const sentence = post ? firstSentence(post.description) : "";
+  const [blurbs, setBlurbs] = useState<string[]>([]);
+  const [blurbNote, setBlurbNote] = useState<string | null>(null);
+  const [suggesting, startSuggesting] = useTransition();
+
+  function suggest() {
+    if (!post) return;
+    setBlurbNote(null);
+    startSuggesting(async () => {
+      const res = await suggestBlurbs(post.id);
+      if (!res.ok) {
+        setBlurbs([]);
+        return void setBlurbNote(res.error === CLAUDE_UNAVAILABLE ? "Claude is unavailable right now. Use the first sentence or select words yourself." : res.error);
+      }
+      setBlurbs(res.data.blurbs);
+      if (res.data.fallback) setBlurbNote("Claude is unavailable right now, so this is the first sentence.");
+      else if (res.data.blurbs.length === 0) setBlurbNote("Claude didn't find a good passage.");
+    });
+  }
 
   function useSelection() {
     const sel = window.getSelection();
@@ -66,7 +86,32 @@ function TextTools({
               Use selected text
             </Button>
           )}
+          {post.description && (
+            <Button type="button" size="sm" variant="outline" onClick={suggest} disabled={suggesting}>
+              {suggesting ? <Loader2 className="animate-spin" /> : <Sparkles />} Suggest blurbs
+            </Button>
+          )}
         </div>
+      )}
+      {blurbNote && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {blurbNote}
+        </p>
+      )}
+      {blurbs.length > 0 && (
+        <ul className="space-y-2" aria-label="Suggested blurbs">
+          {blurbs.map((b) => (
+            <li key={b}>
+              <button
+                type="button"
+                onClick={() => onChange(b.slice(0, MAX))}
+                className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm leading-snug transition-colors duration-150 hover:bg-sand"
+              >
+                &ldquo;{b}&rdquo;
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {post?.description && (
         <div className="space-y-1">

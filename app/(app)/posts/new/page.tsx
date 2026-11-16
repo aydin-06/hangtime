@@ -4,6 +4,9 @@ import { requireMember } from "@/lib/auth";
 import { getMembers, getPlace, getPlaces, getPlan, getTrips } from "@/lib/data";
 import { ptDateKey, todayKey } from "@/lib/time";
 
+// Claude calls can take a while
+export const maxDuration = 60;
+
 export const metadata: Metadata = { title: "New post" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

@@ -21,6 +21,23 @@ export function getMissingChatEnv(): string[] {
   return missing;
 }
 
+/**
+ * Claude's curation (wall arranging, blurbs, shortening) reuses the Hopscotch provider.
+ * HOPSCOTCH_CURATION_MODEL is optional and falls back to HOPSCOTCH_MODEL.
+ */
+export function curationEnv() {
+  return {
+    apiKey: process.env.HOPSCOTCH_API_KEY || "",
+    baseUrl: process.env.HOPSCOTCH_BASE_URL || "",
+    model: process.env.HOPSCOTCH_CURATION_MODEL || process.env.HOPSCOTCH_MODEL || "",
+  };
+}
+
+export function curationAvailable(): boolean {
+  const e = curationEnv();
+  return !!(e.apiKey && e.baseUrl && e.model);
+}
+
 /** All required variables (public + chatbot) that are not set. */
 export function getMissingEnv(): string[] {
   return [...getMissingPublicEnv(), ...getMissingChatEnv()];

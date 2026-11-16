@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUp, EyeOff, Pencil, Pin, Plus, Shuffle, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUp, EyeOff, Loader2, Pencil, Pin, Plus, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +17,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { AddPieceDialog, EditTextDialog } from "@/components/wall/AddPieceDialog";
 import { WallPiece } from "@/components/wall/WallPiece";
+import { applyArrangement, arrangeWithClaude, type ArrangeProposal } from "@/lib/actions/curation";
 import { removePiece, saveWallOrder, shuffleWallAction, updatePiece } from "@/lib/actions/wall";
+import { CLAUDE_UNAVAILABLE } from "@/lib/curation/messages";
 import { fmtDateKey } from "@/lib/time";
 import type { EditorPiece, PostChoice } from "@/lib/wall/editor-data";
 import { layoutWall, type LayoutInput, type PieceSize } from "@/lib/wall/layout";
@@ -32,7 +34,7 @@ const SIZES: { value: PieceSize; label: string; name: string }[] = [
 const KIND_LABEL = { photo: "Photo", video: "Video", note: "Note", caption: "Caption" } as const;
 
 /** Live preview: the same layout and pieces as Home, but not clickable. */
-function Preview({ pieces }: { pieces: EditorPiece[] }) {
+function Preview({ pieces, label = "Preview of the wall" }: { pieces: EditorPiece[]; label?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -72,7 +74,7 @@ function Preview({ pieces }: { pieces: EditorPiece[] }) {
   const byId = new Map(visible.map((p) => [p.id, p]));
 
   return (
-    <div className="rounded-3xl bg-sand p-4 lg:p-5" aria-label="Preview of the wall">
+    <div className="rounded-3xl bg-sand p-4 lg:p-5" role="region" aria-label={label}>
       <div ref={box} inert className="relative w-full" style={{ height: layout?.height ?? 240 }}>
         {layout?.items.map((at) => {
           const p = byId.get(at.id);
@@ -132,6 +134,10 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
   const [removing, setRemoving] = useState<string | null>(null);
   const [shuffling, setShuffling] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [arranging, startArranging] = useTransition();
+  const [proposal, setProposal] = useState<ArrangeProposal | null>(null);
+  const [proposalView, setProposalView] = useState<"claude" | "current">("claude");
+  const [claudeDown, setClaudeDown] = useState(false);
   const tiltTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
@@ -203,6 +209,30 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
     });
   }
 
+  function arrange() {
+    setClaudeDown(false);
+    startArranging(async () => {
+      const res = await arrangeWithClaude();
+      if (!res.ok) {
+        setClaudeDown(res.error === CLAUDE_UNAVAILABLE);
+        return void toast.error(res.error === CLAUDE_UNAVAILABLE ? "Claude is unavailable right now. Shuffle still works." : res.error);
+      }
+      setProposal(res.data);
+      setProposalView("claude");
+    });
+  }
+
+  function useProposal() {
+    if (!proposal) return;
+    startTransition(async () => {
+      const res = await applyArrangement(proposal.arrangement);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success("Arrangement saved");
+      setProposal(null);
+      router.refresh();
+    });
+  }
+
   const editingPiece = editing ? pieces.find((p) => p.id === editing) : undefined;
   const staleCount = pieces.filter((p) => p.stale).length;
 
@@ -215,14 +245,70 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
         <Button type="button" variant="outline" onClick={() => setShuffling(true)} disabled={pending || pieces.length < 2}>
           <Shuffle /> Shuffle
         </Button>
+        <Button type="button" variant="outline" onClick={arrange} disabled={pending || arranging || !!proposal}>
+          {arranging ? <Loader2 className="animate-spin" /> : <Sparkles />} {arranging ? "Claude is arranging…" : "Let Claude arrange"}
+        </Button>
         <span className="text-sm text-muted-foreground">
           {pieces.length} piece{pieces.length === 1 ? "" : "s"}
           {staleCount > 0 && ` · ${staleCount} out of date`}
         </span>
       </div>
 
+      {claudeDown && !proposal && (
+        <p role="status" className="rounded-xl bg-sand p-3 text-sm">
+          Claude is unavailable right now. <strong>Shuffle</strong> still works: it puts the newest posts first and re-rolls the tilts.
+        </p>
+      )}
+
+      {proposal && (
+        <div className="space-y-4">
+          <div className="space-y-3 rounded-2xl border border-cypress/40 bg-surface p-4">
+            <p className="font-semibold">Claude&apos;s arrangement</p>
+            <p className="text-sm text-muted-foreground">
+              {proposal.summary}. Nothing is saved until you use it. Pinned pieces stay where they are.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={useProposal} disabled={pending}>
+                {pending ? "Saving…" : "Use this arrangement"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setProposal(null)} disabled={pending}>
+                Discard
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex gap-2 lg:hidden" role="group" aria-label="Compare">
+            {(["claude", "current"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={proposalView === v}
+                onClick={() => setProposalView(v)}
+                className={cn(
+                  "min-h-11 flex-1 rounded-full border text-sm font-semibold transition-colors duration-150",
+                  proposalView === v ? "border-cypress bg-cypress text-white" : "border-line bg-surface hover:bg-sand",
+                )}
+              >
+                {v === "claude" ? "Claude's version" : "Current wall"}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            <section className={cn("space-y-2", proposalView === "current" && "max-lg:hidden")}>
+              <h2 className="text-sm font-semibold text-muted-foreground">Claude&apos;s version</h2>
+              <Preview pieces={proposal.preview} label="Preview of Claude's arrangement" />
+            </section>
+            <section className={cn("space-y-2", proposalView === "claude" && "max-lg:hidden")}>
+              <h2 className="text-sm font-semibold text-muted-foreground">Current wall</h2>
+              <Preview pieces={pieces} label="Preview of the current wall" />
+            </section>
+          </div>
+        </div>
+      )}
+
       {/* Phones show one pane at a time; large screens show both. */}
-      <div className="flex gap-2 lg:hidden" role="group" aria-label="View">
+      <div className={cn("flex gap-2 lg:hidden", proposal && "hidden")} role="group" aria-label="View">
         {(["pieces", "preview"] as const).map((v) => (
           <button
             key={v}
@@ -239,7 +325,7 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+      <div className={cn("grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start", proposal && "hidden")}>
         <section aria-label="Pieces" className={cn(view === "preview" && "max-lg:hidden")}>
           {pieces.length === 0 ? (
             <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted-foreground">

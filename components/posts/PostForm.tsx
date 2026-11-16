@@ -1,14 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Play, RotateCcw, Sparkles, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
+import { rewriteDescription, shortenDescription } from "@/lib/actions/curation";
+import { CLAUDE_UNAVAILABLE } from "@/lib/curation/messages";
 import {
   attachMedia,
   checkUploadAllowed,
@@ -98,6 +110,10 @@ export function PostForm({
   const [problems, setProblems] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [helping, startHelping] = useTransition();
+  const [suggestion, setSuggestion] = useState<{ kind: "shorten" | "rewrite"; text: string } | null>(null);
+  const [helpError, setHelpError] = useState<string | null>(null);
+  const [confirmRewrite, setConfirmRewrite] = useState(false);
   const [picking, setPicking] = useState(false);
   const dragFrom = useRef<number | null>(null);
   const urls = useRef<string[]>([]);
@@ -277,6 +293,16 @@ export function PostForm({
     }
   }
 
+  function askClaude(kind: "shorten" | "rewrite") {
+    setHelpError(null);
+    setSuggestion(null);
+    startHelping(async () => {
+      const res = kind === "shorten" ? await shortenDescription(body) : await rewriteDescription(body);
+      if (!res.ok) return void setHelpError(res.error === CLAUDE_UNAVAILABLE ? "Claude is unavailable right now. Your text is untouched." : res.error);
+      setSuggestion({ kind, text: res.data.suggestion });
+    });
+  }
+
   const missingTitle = !title.trim();
   const canSave = !missingTitle && !!date && !busy && !picking;
 
@@ -333,6 +359,64 @@ export function PostForm({
         <Label htmlFor="post-body">Tell the whole story. The wall will show short pieces of it.</Label>
         <Textarea id="post-body" value={body} maxLength={4000} rows={7} onChange={(e) => setBody(e.target.value)} className="min-h-44" />
         <p className="text-right text-xs text-muted-foreground">{body.length} / 4,000</p>
+
+        {body.trim().length >= 20 && (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => askClaude("shorten")} disabled={helping || busy}>
+              {helping ? <Loader2 className="animate-spin" /> : <Sparkles />} Shorten
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmRewrite(true)} disabled={helping || busy}>
+              Rewrite
+            </Button>
+          </div>
+        )}
+        {helpError && (
+          <p role="alert" className="text-sm text-danger">
+            {helpError}
+          </p>
+        )}
+        {suggestion && (
+          <div className="space-y-3 rounded-2xl border border-cypress/40 bg-surface p-4" role="status">
+            <p className="text-sm font-semibold">
+              {suggestion.kind === "shorten" ? "A shorter version, using only your own sentences" : "A rewrite. This changes your wording"}
+            </p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{suggestion.text}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setBody(suggestion.text);
+                  setSuggestion(null);
+                }}
+              >
+                Use this
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setSuggestion(null)}>
+                Keep mine
+              </Button>
+            </div>
+          </div>
+        )}
+        <AlertDialog open={confirmRewrite} onOpenChange={setConfirmRewrite}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Rewrite with Claude?</AlertDialogTitle>
+              <AlertDialogDescription>This changes your wording. Claude will rewrite the description.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setConfirmRewrite(false);
+                  askClaude("rewrite");
+                }}
+              >
+                Rewrite
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
       <fieldset className="space-y-2">
