@@ -146,7 +146,7 @@ export function GroupCalendar({
       {/* Title line. Desktop: heading, Week / Day, then the arrows at the right. Phones: heading, then Week / Day and the arrows on one line. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
         <div className="shrink-0">{heading}</div>
-        <div className="flex items-center justify-between gap-3 lg:flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:flex-1 lg:flex-nowrap">
           {only ? <span /> : <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />}
           <Nav
             label={mode === "day" ? fmtDateKey(day, "EEE, MMM d") : fmtWeekRange(weekStart)}
@@ -208,7 +208,7 @@ export function GroupCalendar({
 function ModeSwitch({ mode, onWeek, onDay }: { mode: CalendarMode; onWeek: () => void; onDay: () => void }) {
   const item = (on: boolean) =>
     cn(
-      "flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors duration-150 lg:min-h-9",
+      "flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors duration-150 lg:min-h-9 lg:px-4",
       on ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]" : "text-muted-foreground hover:text-ink",
     );
   return (
@@ -242,13 +242,13 @@ function Nav({
   jumpLabel: string;
 }) {
   return (
-    <div className="flex items-center gap-2 lg:ml-auto">
+    <div className="ml-auto flex items-center gap-1.5 lg:gap-2">
       <Button asChild variant="outline" size="icon" aria-label={prevLabel}>
         <Link href={prevHref} scroll={false}>
           <ChevronLeft />
         </Link>
       </Button>
-      <div className="min-w-24 text-center leading-tight">
+      <div className="min-w-[5.5rem] text-center leading-tight lg:min-w-24">
         <p className="text-sm font-semibold lg:text-base">{label}</p>
         <Link href={jumpHref} scroll={false} className="text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
           {jumpLabel}

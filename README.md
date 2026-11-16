@@ -22,7 +22,7 @@ Create a project at [supabase.com](https://supabase.com). From **Project Setting
 
 ### 2. Run the migrations
 
-Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) once, in order: `0001_init.sql` first (every table, function, view, trigger and row-level-security policy), then `0002` through `0005`. Phase 2 is `0005_phase2.sql`: posts, the wall, trips, trip edit approvals, the private `media` storage bucket and its policies. With the Supabase CLI: `supabase link` then `supabase db push`.
+Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) once, in order: `0001_init.sql` first (every table, function, view, trigger and row-level-security policy), then `0002` through `0007`. Phase 2 is `0005_phase2.sql`: posts, the wall, trips, trip edit approvals, the private `media` storage bucket and its policies. `0006_group_calendar.sql` adds plan colours, home-pin places, profile photos, the `suggestions` table and the seven default map places. `0007_geocode_usage.sql` adds the daily place-search limit. `0006` and `0007` are safe to run twice. With the Supabase CLI: `supabase link` then `supabase db push`.
 
 ### 3. Set the Auth URLs
 
@@ -60,26 +60,20 @@ Push to GitHub and import the repo in Vercel (or run `vercel --prod`). Set `NEXT
 
 ### 6. Sign in, then become the first member and admin
 
-1. Open the site and sign in with your email. You'll get a magic link.
+1. Open the site and enter your email. Hangtime emails you a **one-time code**; type it into the page to sign in. (There is no link to click, so email scanners and in-app mail browsers can't use it up.)
 2. In Supabase, open **Table Editor → `group_settings`** and copy the `invite_code`.
 3. You land on `/join`. Enter the code and your name. **The first member becomes the admin.**
 4. From **Settings**, admins can copy or rotate the invite code and remove members. Share the code with each friend.
 
-> **Email deliverability.** Supabase's built-in email sender is for testing only. It is rate-limited, and **it only delivers to the email addresses of your Supabase organization's team members** (other addresses fail with `email_address_not_authorized`). So before friends can sign in you must configure your own provider under **Authentication → SMTP Settings** (custom SMTP, for example Resend or Postmark), and then raise the email rate limit under **Authentication → Rate Limits**.
+> **Email deliverability.** Supabase's built-in email sender is for testing only. It is rate-limited, and **it only delivers to the email addresses of your Supabase organization's team members** (other addresses fail with `email_address_not_authorized`). So before friends can sign in you must configure your own provider under **Authentication → SMTP Settings** (custom SMTP, for example Resend or Postmark), verify your sending domain with that provider, and then raise the email rate limit under **Authentication → Rate Limits**.
 
-#### Magic links on phones
+#### The sign-in email
 
-By default Supabase magic links use PKCE, so the link must be opened in the **same browser** that requested it. Opening it from an email app's built-in browser can fail with "link expired". To make links work in any browser, edit **Authentication → Email Templates → Magic Link** and use:
-
-```html
-<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email">Sign in</a>
-```
-
-`/auth/callback` accepts both forms.
+The email's wording lives in [`supabase/templates/`](supabase/templates/) and is declared in [`supabase/config.toml`](supabase/config.toml). **Both** templates matter: `confirmation.html` is sent to first-time sign-ups and `magic_link.html` to returning members. Both show `{{ .Token }}` (the code) and deliberately leave out `{{ .ConfirmationURL }}`, because a link and a code are the same one-time token and a link would bring the scanner problem back. After editing, apply them with `supabase config push`. The code's length follows the project's **Authentication → Providers → Email → OTP length** setting (the sign-in page accepts 6 to 10 digits). `/auth/callback` still accepts the older link form (`token_hash` and `type`) so old emails don't dead-end.
 
 ## Phase 2: Home, wall and trips
 
-**Navigation.** Home (`/`), Scheduler, Trips and You. The scheduler's own links (Overview, Schedule, Map, Plans, Ask) appear only on scheduler pages. The old URLs (`/schedule`, `/map`, `/plans`, `/ask`) are unchanged; the scheduler home moved to `/scheduler`. The scheduler's display name lives in [`lib/names.ts`](lib/names.ts).
+**Navigation.** Home (`/`), Scheduler, Trips, Suggestions and You. The scheduler's own links (Overview, Plans, Schedule, Map, Ask) appear only on scheduler pages. The old URLs (`/schedule`, `/map`, `/plans`, `/ask`) are unchanged; the scheduler home moved to `/scheduler`. The scheduler's display name lives in [`lib/names.ts`](lib/names.ts).
 
 **Roles.** There are three: member, trip planner and admin. Admins turn **Trip planner** on or off per member in **Settings → Admin**; admins are always trip planners. Only admins see **Arrange** (the wall editor) and the trip planner switch.
 
@@ -99,6 +93,20 @@ By default Supabase magic links use PKCE, so the link must be opened in the **sa
 **Approvals.** A member's change to a trip's name, dates, summary, lodging, itinerary or good-to-know items is a suggestion: its author sees it in a dashed outline with Withdraw, and trip planners review it at `/trips/review` with old and new values side by side. A trip planner's own edits apply at once. Going or not going, your own travel row, adding ideas and voting never need approval. There are no notifications; planners see a count on the Trips menu and a banner on the trip page.
 
 **Planning meetings.** A plan can be tagged "For a trip". The trip page lists its planning meetings, and the plan's WhatsApp message gets a "For: <trip>" line. The assistant has a `get_trips` tool and can draft trip meetings.
+
+## The group calendar, photos and suggestions
+
+**Group calendar** (`/schedule`, opens on **Group**). Free time is drawn as merged tiles: a stretch where the same people are free is one tile, and a new tile starts whenever that set changes. Tiles show up to three faces on desktop and two on phones, plus a "+N" circle. Confirmed plans are solid in their colour; proposed plans are white with a dashed border and a "Needs N more" pill; plans cover the free time under them, and overlapping plans cascade. Controls above the grid turn free time, confirmed plans and proposed plans on or off, set a minimum number of free people (tiles below it fade), and pick which people count. The Week / Day switch, the filters and the slider are remembered on the device (in `localStorage`, key `hangtime.groupCalendar`). The free-time maths is unchanged: see [`lib/availability.ts`](lib/availability.ts); merging and plan layout live in [`lib/group-blocks.ts`](lib/group-blocks.ts). The same calendar, with confirmed plans only, appears at the bottom of `/plans`. **Mine** (`view=mine`) is the personal side: Manual adjust, Paste link, Upload file.
+
+**Plan colours.** A plan's creator picks one of six colours (`PLAN_COLORS` in [`lib/colors.ts`](lib/colors.ts)); existing plans are terracotta. The colour appears on the calendar, the plan card and the plan page.
+
+**Places.** The map starts with seven default places (CoHo, Coupa Cafe, Green Library, Law School terrace, Law Library, Blue Bottle, The Treehouse), which admins can edit or delete. When making a plan you can choose a friend's home pin under **Friends' places**; the plan then reads "<Name>'s place".
+
+**Place search.** When adding a place or setting a home pin, **Search for a place** looks up an address or name. It runs only on Enter or the Search button, never while typing. The browser never talks to the search service: it calls `/api/geocode` (members only), which asks OpenStreetMap's **Nominatim** (or whatever `GEOCODER_URL` points to) on the server. Requests are limited to one per second, identified with `GEOCODER_USER_AGENT`, cached for 24 hours, and each member gets 30 searches a day (`bump_geocode_usage()`). Results show the "© OpenStreetMap contributors" credit. Please keep within [Nominatim's usage policy](https://operations.osmfoundation.org/policies/nominatim/); the one-second queue and cache are held in memory per server instance, so on serverless hosting they are best-effort, and heavy use should move to your own or a paid geocoder by changing `GEOCODER_URL` (all provider-specific code is in [`lib/geocode-core.ts`](lib/geocode-core.ts) and [`lib/geocode.ts`](lib/geocode.ts)).
+
+**Profile photos.** In **Settings → Profile photo** a member can upload, change or remove a photo (JPEG, PNG or WebP). It is cropped to a square and resized to 256 px in the browser, then stored privately at `avatars/{your user id}/` in the `media` bucket; only its owner can write or delete there, and pages show it through signed URLs. Without a photo, or if the image fails to load, the coloured initial shows instead. Photos don't count toward the storage meter.
+
+**Suggestions.** Anyone can send an idea from **Suggestions**; they see only their own, with a status (New, Planned, Done, Not now) and any reply, and can delete one while it is New. Admins read all of them at **Settings → Suggestions inbox** (`/settings/suggestions`), filter by status, set a status and a reply of up to 300 characters, or delete one; the **You** item shows a dot while any are New. This is enforced by row-level security on the `suggestions` table, not just by the pages.
 
 ## Calendar import
 
