@@ -32,6 +32,32 @@ const within = (pathname: string, base: string) =>
 const isSchedulerPath = (p: string) => SCHEDULER_LINKS.some((l) => within(p, l.href));
 const isHomePath = (p: string) => p === "/" || within(p, "/posts") || within(p, "/wall");
 
+/** The Scheduler's links, shared by the desktop dropdown and the phone sheet. */
+function SchedulerLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {SCHEDULER_LINKS.map((l) => {
+        const active = within(pathname, l.href);
+        return (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center rounded-xl px-3 text-[0.9375rem] font-semibold transition-colors duration-150 lg:rounded-full lg:px-4 lg:text-sm lg:font-medium",
+                active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
+              )}
+            >
+              {l.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** A small terracotta dot for admins when suggestions are waiting. */
 function NewDot({ count, className }: { count: number; className?: string }) {
   return (
@@ -62,6 +88,8 @@ export function AppShell({
   const pathname = usePathname();
   const [tripsOpen, setTripsOpen] = useState(false); // phone bottom sheet
   const [sidebarTrips, setSidebarTrips] = useState<boolean | null>(null); // desktop, null = automatic
+  const [schedOpen, setSchedOpen] = useState(false); // phone bottom sheet
+  const [sidebarSched, setSidebarSched] = useState<boolean | null>(null); // desktop, null = automatic
 
   const onScheduler = isSchedulerPath(pathname);
   const onTrips = within(pathname, "/trips");
@@ -71,8 +99,8 @@ export function AppShell({
   const fullBleed = pathname === "/map";
   // Plan detail leads with a map banner, so it has no header bar or sub-nav of its own on phones.
   const bannerPage = /^\/plans\/[^/]+$/.test(pathname) && pathname !== "/plans/new";
-  const showSubNav = onScheduler && !bannerPage;
   const showTripsInSidebar = sidebarTrips ?? onTrips;
+  const showSchedInSidebar = sidebarSched ?? onScheduler;
 
   const itemClass = (active: boolean) =>
     cn(
@@ -98,29 +126,23 @@ export function AppShell({
             <Home className="size-5" aria-hidden /> Home
           </Link>
 
-          <Link href="/scheduler" aria-current={pathname === "/scheduler" ? "page" : undefined} className={itemClass(onScheduler)}>
+          <button
+            type="button"
+            aria-expanded={showSchedInSidebar}
+            aria-controls="sidebar-scheduler"
+            onClick={() => setSidebarSched(!showSchedInSidebar)}
+            className={itemClass(onScheduler)}
+          >
             <Calendar className="size-5" aria-hidden /> {SCHEDULER_NAME}
-          </Link>
-          {onScheduler && (
-            <ul className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
-              {SCHEDULER_LINKS.map((l) => {
-                const active = within(pathname, l.href);
-                return (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
-                        active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
-                      )}
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <ChevronDown
+              className={cn("ml-auto size-4 transition-transform duration-150", showSchedInSidebar && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+          {showSchedInSidebar && (
+            <div id="sidebar-scheduler" className="ml-6 border-l border-line pl-3">
+              <SchedulerLinks pathname={pathname} />
+            </div>
           )}
 
           <button
@@ -179,35 +201,10 @@ export function AppShell({
         </Link>
       </header>
 
-      {/* Scheduler sub-navigation (phones). Desktop uses the indented sidebar group. */}
-      {showSubNav && (
-        <nav aria-label={`${SCHEDULER_NAME} sections`} className="border-b border-line lg:hidden">
-          <ul className="flex gap-2 overflow-x-auto px-5 py-2 [scrollbar-width:none]">
-            {SCHEDULER_LINKS.map((l) => {
-              const active = within(pathname, l.href);
-              return (
-                <li key={l.href} className="shrink-0">
-                  <Link
-                    href={l.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-150",
-                      active ? "border-cypress bg-cypress text-white" : "border-line bg-surface text-ink hover:bg-sand",
-                    )}
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
-
       <main
         className={cn(
           fullBleed
-            ? "h-[calc(100dvh-4rem-4.5rem-3.75rem)] lg:h-[calc(100dvh-4rem)]"
+            ? "h-[calc(100dvh-4rem-4.5rem)] lg:h-[calc(100dvh-4rem)]"
             : "mx-auto w-full max-w-5xl px-5 pb-32 pt-2 lg:px-8 lg:pb-12 lg:pt-4",
           bannerPage && "max-lg:pt-0",
         )}
@@ -227,9 +224,15 @@ export function AppShell({
             </Link>
           </li>
           <li className="flex-1">
-            <Link href="/scheduler" aria-current={pathname === "/scheduler" ? "page" : undefined} className={tabClass(onScheduler)}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={schedOpen}
+              onClick={() => setSchedOpen(true)}
+              className={tabClass(onScheduler)}
+            >
               <Calendar className="size-[22px]" aria-hidden /> {SCHEDULER_NAME}
-            </Link>
+            </button>
           </li>
           <li className="flex-1">
             <button
@@ -263,6 +266,19 @@ export function AppShell({
           </li>
         </ul>
       </nav>
+
+      {/* Scheduler menu on phones: a bottom sheet, like Trips */}
+      <Sheet open={schedOpen} onOpenChange={setSchedOpen}>
+        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:hidden">
+          <SheetHeader>
+            <SheetTitle className="text-2xl">{SCHEDULER_NAME}</SheetTitle>
+            <SheetDescription>Plans, schedules and the map.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-6">
+            <SchedulerLinks pathname={pathname} onNavigate={() => setSchedOpen(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Trips menu on phones: a bottom sheet */}
       <Sheet open={tripsOpen} onOpenChange={setTripsOpen}>

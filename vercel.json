@@ -1,3 +1,4 @@
 {
+  "regions": ["sfo1"],
   "crons": [{ "path": "/api/calendar/sync", "schedule": "0 13 * * *" }]
 }

@@ -34,17 +34,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const userId = (data?.claims?.sub as string | undefined) ?? null;
 
-  let isMember = false;
-  if (userId) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", userId)
-      .maybeSingle();
-    isMember = !!profile;
-  }
-
-  return { response, userId, isMember };
+  return { response, userId };
 }
 
 /** Redirect while keeping any refreshed auth cookies from `from`. */

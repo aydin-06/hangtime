@@ -6,7 +6,9 @@ import {
 import { redirectWithCookies, updateSession } from "@/lib/supabase/middleware";
 
 // Next.js 16 renamed `middleware` to `proxy`. Same job: gate every route.
-// Signed-out visitors go to /login, signed-in non-members go to /join.
+// Signed-out visitors go to /login. Membership is NOT checked here (that would be a database round
+// trip on every click): the app layout and every page call requireMember(), which sends signed-in
+// non-members to /join, and row-level security enforces it in the database regardless.
 const OPEN_PATHS = ["/login", "/join", "/auth/callback"];
 
 function setupPage(missing: string[]) {
@@ -22,7 +24,7 @@ export async function proxy(request: NextRequest) {
   const missing = getMissingPublicEnv();
   if (missing.length > 0) return setupPage(missing);
 
-  const { response, userId, isMember } = await updateSession(request);
+  const { response, userId } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
   // API routes authenticate themselves and answer 401 instead of redirecting.
@@ -36,14 +38,6 @@ export async function proxy(request: NextRequest) {
   if (!userId) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = "";
-    if (pathname !== "/") url.searchParams.set("next", pathname + search);
-    return redirectWithCookies(response, url);
-  }
-
-  if (!isMember) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/join";
     url.search = "";
     if (pathname !== "/") url.searchParams.set("next", pathname + search);
     return redirectWithCookies(response, url);

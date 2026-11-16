@@ -1,6 +1,18 @@
 import type { NextConfig } from "next";
 
+// Safe, widely supported hardening headers. (A full Content-Security-Policy is deliberately not set:
+// the map, Next.js and Supabase make it easy to break the app, and it needs its own testing.)
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   // node-ical is a Node-only parser; load it from node_modules instead of bundling it.
   serverExternalPackages: ["node-ical"],
   // Calendar uploads go through a server action. Vercel itself caps request bodies at 4.5 MB.
