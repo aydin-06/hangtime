@@ -163,3 +163,65 @@ export function layoutPlans(
 export function planIntervals(plans: { startsAt: string; endsAt: string }[]): Interval[] {
   return plans.map((p) => ({ start: new Date(p.startsAt), end: new Date(p.endsAt) }));
 }
+
+// ---- Tiles: faces, labels, links (sections 5 and 9) -----------------------------------------------
+
+/** Who to show first on a tile: the viewer if they are free, then everyone else by name. */
+export function orderFaces(freeIds: string[], meId: string, nameOf: (id: string) => string): string[] {
+  const rest = freeIds
+    .filter((id) => id !== meId)
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: "base" }) || a.localeCompare(b));
+  return freeIds.includes(meId) ? [meId, ...rest] : rest;
+}
+
+/** How many faces fit on a tile (three on desktop, two on phones) and how many are left for "+N". */
+export function faceSplit(count: number, compact: boolean): { shown: number; more: number } {
+  const max = compact ? 2 : 3;
+  const shown = Math.min(count, max);
+  return { shown, more: count - shown };
+}
+
+/** What a tile of this pixel height has room for. Shorter tiles show colour only. */
+export function tileContent(heightPx: number, compact: boolean): { faces: boolean; label: boolean } {
+  return compact
+    ? { faces: heightPx >= 22, label: false }
+    : { faces: heightPx >= 30, label: heightPx >= 64 };
+}
+
+/** "7 free", or "Everyone free" when all of the included people are free. */
+export function freeLabel(free: number, total: number): string {
+  return total > 0 && free >= total ? "Everyone free" : `${free} free`;
+}
+
+const minutesText = (min: number) => {
+  const m = ((min % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${mm === 0 ? "" : `:${String(mm).padStart(2, "0")}`} ${h >= 12 ? "PM" : "AM"}`;
+};
+
+/** "12 PM to 4 PM" for a block, with 1440 read as midnight. */
+export function blockRange(b: Pick<FreeBlock, "startMin" | "endMin">): string {
+  return `${minutesText(b.startMin)} to ${minutesText(b.endMin)}`;
+}
+
+/** The "Plan something here" prefill (section 9): date, start, and an end two hours later or the block's end. */
+export function planSomethingTimes(
+  block: Pick<FreeBlock, "dateKey" | "startMin" | "endMin">,
+  now: Date,
+): { date: string; start: string; end: string } {
+  let startMin = block.startMin;
+  // A block already under way starts at the current time, rounded up to the next half hour. If that
+  // would leave no room before the block ends, keep the block's own start.
+  if (ptDateKey(now) === block.dateKey) {
+    const nowMin = ptMinutes(now);
+    if (nowMin >= block.startMin && nowMin < block.endMin) {
+      const rounded = Math.ceil(nowMin / 30) * 30;
+      if (rounded < block.endMin) startMin = rounded;
+    }
+  }
+  const endMin = Math.min(startMin + 120, block.endMin);
+  const clock = (m: number) => (m >= 1440 ? "23:59" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  return { date: block.dateKey, start: clock(startMin), end: clock(endMin) };
+}

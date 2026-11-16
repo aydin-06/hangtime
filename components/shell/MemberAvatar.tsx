@@ -28,7 +28,8 @@ export function MemberAvatar({
         height: size,
         background: color,
         color: readableOn(color),
-        fontSize: Math.max(11, Math.round(size * 0.42)),
+        // Small avatars (calendar faces) need a smaller initial than the 11 px floor.
+        fontSize: size < 24 ? Math.max(8, Math.round(size * 0.55)) : Math.max(11, Math.round(size * 0.42)),
       }}
     >
       {name.trim().charAt(0).toUpperCase() || "?"}

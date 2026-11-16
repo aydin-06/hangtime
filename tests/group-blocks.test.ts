@@ -242,3 +242,82 @@ describe("layoutPlans", () => {
     expect([0, 1, 2].map((d) => depthLeftPct(d, true))).toEqual([0, 22, 44]);
   });
 });
+
+import { blockRange, faceSplit, freeLabel, orderFaces, planSomethingTimes, tileContent } from "@/lib/group-blocks";
+
+describe("orderFaces", () => {
+  const names: Record<string, string> = { a: "Zoe", b: "amy", c: "Maya", me: "Sam" };
+  const nameOf = (id: string) => names[id];
+  it("puts the viewer first when free, then alphabetical ignoring case", () => {
+    expect(orderFaces(["a", "b", "me", "c"], "me", nameOf)).toEqual(["me", "b", "c", "a"]);
+  });
+  it("is just alphabetical when the viewer is not free", () => {
+    expect(orderFaces(["a", "b", "c"], "me", nameOf)).toEqual(["b", "c", "a"]);
+  });
+  it("does not mutate its input", () => {
+    const input = ["a", "b"];
+    orderFaces(input, "me", nameOf);
+    expect(input).toEqual(["a", "b"]);
+  });
+});
+
+describe("faceSplit", () => {
+  it("shows up to three faces on desktop and two on phones, with the rest as +N", () => {
+    expect(faceSplit(7, false)).toEqual({ shown: 3, more: 4 });
+    expect(faceSplit(3, false)).toEqual({ shown: 3, more: 0 });
+    expect(faceSplit(1, false)).toEqual({ shown: 1, more: 0 });
+    expect(faceSplit(7, true)).toEqual({ shown: 2, more: 5 });
+    expect(faceSplit(2, true)).toEqual({ shown: 2, more: 0 });
+    expect(faceSplit(0, true)).toEqual({ shown: 0, more: 0 });
+  });
+});
+
+describe("tileContent", () => {
+  it("desktop: faces from 30 px, a label from 64 px", () => {
+    expect(tileContent(29, false)).toEqual({ faces: false, label: false });
+    expect(tileContent(30, false)).toEqual({ faces: true, label: false });
+    expect(tileContent(63, false)).toEqual({ faces: true, label: false });
+    expect(tileContent(64, false)).toEqual({ faces: true, label: true });
+  });
+  it("phone: faces from 22 px and never a label", () => {
+    expect(tileContent(21, true)).toEqual({ faces: false, label: false });
+    expect(tileContent(22, true)).toEqual({ faces: true, label: false });
+    expect(tileContent(200, true).label).toBe(false);
+  });
+});
+
+describe("freeLabel and blockRange", () => {
+  it("says Everyone free only when all included people are free", () => {
+    expect(freeLabel(7, 10)).toBe("7 free");
+    expect(freeLabel(10, 10)).toBe("Everyone free");
+    expect(freeLabel(1, 1)).toBe("Everyone free");
+    expect(freeLabel(0, 0)).toBe("0 free");
+  });
+  it("writes a block's time range, reading 1440 as midnight", () => {
+    expect(blockRange({ startMin: 720, endMin: 960 })).toBe("12 PM to 4 PM");
+    expect(blockRange({ startMin: 510, endMin: 570 })).toBe("8:30 AM to 9:30 AM");
+    expect(blockRange({ startMin: 1380, endMin: 1440 })).toBe("11 PM to 12 AM");
+  });
+});
+
+describe("planSomethingTimes", () => {
+  const block = { dateKey: SAT, startMin: 720, endMin: 1080 }; // 12 PM to 6 PM
+  it("starts at the block's start and ends two hours later", () => {
+    expect(planSomethingTimes(block, ptToDate("2026-11-18", 600))).toEqual({ date: SAT, start: "12:00", end: "14:00" });
+  });
+  it("ends at the block's end when the block is shorter than two hours", () => {
+    expect(planSomethingTimes({ dateKey: SAT, startMin: 720, endMin: 780 }, ptToDate("2026-11-18", 600))).toEqual({ date: SAT, start: "12:00", end: "13:00" });
+  });
+  it("a block already under way starts at the current time rounded up to the next half hour", () => {
+    expect(planSomethingTimes(block, ptToDate(SAT, 13 * 60 + 10))).toEqual({ date: SAT, start: "13:30", end: "15:30" });
+    expect(planSomethingTimes(block, ptToDate(SAT, 13 * 60 + 30))).toEqual({ date: SAT, start: "13:30", end: "15:30" });
+    expect(planSomethingTimes(block, ptToDate(SAT, 17 * 60 + 10))).toEqual({ date: SAT, start: "17:30", end: "18:00" });
+  });
+  it("keeps the block's start if rounding up would leave no room", () => {
+    expect(planSomethingTimes(block, ptToDate(SAT, 17 * 60 + 45))).toEqual({ date: SAT, start: "12:00", end: "14:00" });
+  });
+  it("is unaffected by a block on another day, and caps a midnight end at 23:59", () => {
+    expect(planSomethingTimes(block, ptToDate(SUN, 13 * 60))).toEqual({ date: SAT, start: "12:00", end: "14:00" });
+    expect(planSomethingTimes({ dateKey: SAT, startMin: 1380, endMin: 1440 }, ptToDate("2026-11-18", 600))).toEqual({ date: SAT, start: "23:00", end: "23:59" });
+  });
+});

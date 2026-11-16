@@ -26,6 +26,8 @@ import { PlanForm, type PlanFormInitial } from "./PlanForm";
 import { cancelPlan } from "@/lib/actions/plans";
 import type { SerializedAvailability } from "@/lib/availability-serial";
 import type { Home, Place } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { RIGHT_PANEL_FROM_LG } from "@/lib/sheet-classes";
 
 /** Edit and Cancel, shown to the plan's creator and to admins. */
 export function PlanActions({
@@ -78,7 +80,7 @@ export function PlanActions({
       <Sheet open={editing} onOpenChange={setEditing}>
         <SheetContent
           side="bottom"
-          className="max-h-[94dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:max-h-none lg:w-[32rem] lg:max-w-lg lg:rounded-none lg:border-l"
+          className={cn("max-h-[94dvh] overflow-y-auto rounded-t-3xl border-line bg-surface", RIGHT_PANEL_FROM_LG, "lg:w-[32rem] lg:max-w-lg")}
         >
           <SheetHeader>
             <SheetTitle className="text-2xl">Edit plan</SheetTitle>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarConnect } from "@/components/availability/CalendarConnect";
-import { Heatmap } from "@/components/availability/Heatmap";
+import { GroupCalendar } from "@/components/availability/GroupCalendar";
 import { ManualWeekGrid } from "@/components/availability/ManualWeekGrid";
 import { ShareToggle } from "@/components/availability/ShareToggle";
 import { WeekGrid } from "@/components/availability/WeekGrid";
@@ -59,7 +59,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
       {view === "mine" ? (
         <Mine userId={userId} share={profile.share_details} sp={sp} />
       ) : (
-        <Group weekParam={first(sp.week)} />
+        <Group weekParam={first(sp.week)} meId={userId} />
       )}
     </div>
   );
@@ -212,7 +212,7 @@ async function ManualMode({
   );
 }
 
-async function Group({ weekParam }: { weekParam?: string }) {
+async function Group({ weekParam, meId }: { weekParam?: string; meId: string }) {
   const now = new Date();
   const thisWeek = weekStartKey(now);
   const week =
@@ -225,15 +225,17 @@ async function Group({ weekParam }: { weekParam?: string }) {
   const [data, members] = await Promise.all([getAvailabilityData(from, to), getMembers()]);
 
   return (
-    <Heatmap
+    <GroupCalendar
       data={serializeAvailability(data)}
-      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
+      meId={meId}
       weekStart={week}
       todayKey={todayKey(now)}
       nowIso={now.toISOString()}
       prevHref={`/schedule?view=group&week=${addDaysKey(week, -7)}`}
       nextHref={`/schedule?view=group&week=${addDaysKey(week, 7)}`}
       thisWeekHref="/schedule?view=group"
+      dayHrefPrefix="/schedule?view=group&mode=day&day="
     />
   );
 }

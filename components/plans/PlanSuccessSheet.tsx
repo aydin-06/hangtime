@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { WhatsAppShare } from "./WhatsAppShare";
+import { cn } from "@/lib/utils";
+import { RIGHT_PANEL_FROM_LG } from "@/lib/sheet-classes";
 
 /** Shown right after a plan is created: nudges the creator to send it to the group chat. */
 export function PlanSuccessSheet({
@@ -27,7 +29,7 @@ export function PlanSuccessSheet({
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="bottom"
-        className="max-h-[90dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:max-h-none lg:w-[28rem] lg:max-w-md lg:rounded-none lg:border-l"
+        className={cn("max-h-[90dvh] overflow-y-auto rounded-t-3xl border-line bg-surface", RIGHT_PANEL_FROM_LG, "lg:w-[28rem] lg:max-w-md")}
       >
         <SheetHeader>
           <SheetTitle className="text-2xl">Plan posted</SheetTitle>

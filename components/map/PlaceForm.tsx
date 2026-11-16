@@ -31,6 +31,7 @@ import { CATEGORIES } from "@/lib/places";
 import { DAY_NAMES } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Hours, Place, PlaceCategory } from "@/lib/types";
+import { RIGHT_PANEL_FROM_LG } from "@/lib/sheet-classes";
 
 type DayHours = { open: boolean; from: string; to: string };
 
@@ -70,7 +71,7 @@ export function PlaceForm({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[92dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:max-h-none lg:w-[28rem] lg:max-w-md lg:rounded-none lg:border-l"
+        className={cn("max-h-[92dvh] overflow-y-auto rounded-t-3xl border-line bg-surface", RIGHT_PANEL_FROM_LG, "lg:w-[28rem] lg:max-w-md")}
       >
           <SheetHeader>
             <SheetTitle className="text-2xl">{place ? "Edit place" : "Add a place"}</SheetTitle>
