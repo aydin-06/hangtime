@@ -50,3 +50,40 @@ describe("tripRange and tripDays", () => {
     expect(dayDiff("2027-01-10", "2027-01-08")).toBe(-2);
   });
 });
+
+import { upcomingTrips } from "@/lib/trips";
+import { initialFromParams } from "@/lib/plans";
+import { buildPlanMessage } from "@/lib/whatsapp";
+
+describe("upcomingTrips", () => {
+  const mk = (slug: string, start: string, end: string, archived = false) => ({
+    slug, start_date: start, end_date: end, timezone: "America/Los_Angeles", archived_at: archived ? "2026-11-01T00:00:00Z" : null,
+  });
+  it("keeps current and future trips, soonest first, and drops past and archived ones", () => {
+    const now = new Date("2026-11-15T20:00:00Z");
+    const out = upcomingTrips([mk("rio", "2027-03-21", "2027-03-28"), mk("old", "2026-10-01", "2026-10-03"), mk("tahoe", "2027-01-08", "2027-01-10"), mk("gone", "2027-02-01", "2027-02-03", true), mk("now", "2026-11-14", "2026-11-16")], now);
+    expect(out.map((t) => t.slug)).toEqual(["now", "tahoe", "rio"]);
+  });
+});
+
+describe("trip-tagged plans", () => {
+  const trips = [{ id: "11111111-1111-4111-8111-111111111111", slug: "tahoe", name: "Tahoe" }];
+  it("?trip=<slug> preselects the trip and suggests a title", () => {
+    const i = initialFromParams({ trip: "tahoe" }, [], trips);
+    expect(i.tripId).toBe(trips[0].id);
+    expect(i.title).toBe("Tahoe planning");
+  });
+  it("keeps a title the person already gave, and ignores unknown trips", () => {
+    expect(initialFromParams({ trip: "tahoe", title: "Call" }, [], trips).title).toBe("Call");
+    const none = initialFromParams({ trip: "nope" }, [], trips);
+    expect(none.tripId).toBeNull();
+    expect(none.title).toBe("");
+  });
+  it("adds 'For: <Trip name>' after the place, only for trip plans", () => {
+    const base = { id: "p1", title: "Call", startsAt: new Date("2026-11-18T04:00:00Z"), endsAt: new Date("2026-11-18T05:00:00Z"), where: "Zoom", inCount: 2, minIn: 3, siteUrl: "https://x.app" };
+    const withTrip = buildPlanMessage({ ...base, tripName: "Tahoe" }).split("\n");
+    expect(withTrip[2]).toBe("📍 Zoom");
+    expect(withTrip[3]).toBe("For: Tahoe");
+    expect(buildPlanMessage(base)).not.toContain("For:");
+  });
+});

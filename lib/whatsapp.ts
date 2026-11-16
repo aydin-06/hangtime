@@ -7,6 +7,7 @@ export type PlanMessageInput = {
   startsAt: Date;
   endsAt: Date;
   where: string; // place name or custom location
+  tripName?: string | null; // adds "For: <Trip name>" after the place
   inCount: number;
   minIn: number;
   siteUrl: string;
@@ -20,6 +21,7 @@ export function buildPlanMessage(p: PlanMessageInput): string {
     `*${p.title}*`,
     `${weekday}, ${monthDay} · ${fmtTime(p.startsAt)}–${fmtTime(p.endsAt)}`,
     `📍 ${p.where}`,
+    ...(p.tripName ? [`For: ${p.tripName}`] : []),
     `${p.inCount} in so far · need ${p.minIn}`,
     "",
     `RSVP: ${p.siteUrl.replace(/\/+$/, "")}/plans/${p.id}`,

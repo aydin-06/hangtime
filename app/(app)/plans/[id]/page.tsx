@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft, MapPin, Mountain } from "lucide-react";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { MiniMap } from "@/components/plans/MiniMap";
 import { PlanActions } from "@/components/plans/PlanActions";
@@ -16,6 +16,7 @@ import {
   getPlace,
   getPlaces,
   getPlan,
+  getTrips,
 } from "@/lib/data";
 import { serializeAvailability } from "@/lib/availability-serial";
 import { publicEnv } from "@/lib/env";
@@ -23,6 +24,7 @@ import { rankPlacesForPeople } from "@/lib/geo";
 import { planToFormInitial } from "@/lib/plans";
 import { fmtRange } from "@/lib/time";
 import { buildPlanMessage } from "@/lib/whatsapp";
+import { tripStatus, upcomingTrips } from "@/lib/trips";
 import type { RsvpResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +46,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const plan = await getPlan(id);
   if (!plan) notFound();
 
-  const [members, homes] = await Promise.all([getMembers(), getHomes()]);
+  const [members, homes, allTrips] = await Promise.all([getMembers(), getHomes(), getTrips()]);
+  const trip = plan.trip_id ? (allTrips.find((t) => t.id === plan.trip_id) ?? null) : null;
   const place = plan.place_id ? await getPlace(plan.place_id) : null;
 
   const now = new Date();
@@ -76,6 +79,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     startsAt: starts,
     endsAt: ends,
     where,
+    tripName: trip?.name ?? null,
     inCount: ins.length,
     minIn: plan.min_in,
     siteUrl: publicEnv.siteUrl,
@@ -87,6 +91,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         getAvailabilityData(now, new Date(now.getTime() + 60 * 24 * 3600_000)),
       ])
     : null;
+
+  // The "For a trip" choices: upcoming trips, plus this plan's own trip even if it has since ended.
+  const tripChoices = [...upcomingTrips(allTrips, now), ...(trip && tripStatus(trip, now) === "past" ? [trip] : [])].map((t) => ({ id: t.id, name: t.name }));
 
   const groups: { label: string; list: typeof members; dim: boolean }[] = [
     { label: "In", list: group("in"), dim: false },
@@ -133,6 +140,14 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             {where}
             {walk && walk.counted > 0 && ` · about ${walk.avgWalk} min average walk`}
           </p>
+          {trip && (
+            <Link
+              href={`/trips/${trip.slug}`}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-ink no-underline transition-colors duration-150 hover:bg-sand/70"
+            >
+              <Mountain className="size-3.5" aria-hidden /> For {trip.name}
+            </Link>
+          )}
           {place && (
             <Link
               href={`/map?place=${place.id}`}
@@ -207,6 +222,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             homes={homes}
             availability={serializeAvailability(editData[1])}
             members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+            trips={tripChoices}
           />
         )}
       </div>

@@ -2,10 +2,11 @@ import "server-only";
 import { tool } from "ai";
 import { z } from "zod";
 import { findFreeWindows, freeMembersFor } from "@/lib/availability";
-import { getAvailabilityData, getHomes, getMembers, getPlaces, getPlans } from "@/lib/data";
+import { getAvailabilityData, getHomes, getMembers, getPlaces, getPlans, getTrips } from "@/lib/data";
 import { rankPlacesForPeople } from "@/lib/geo";
 import { CATEGORIES, fitsGroup, isOpenAt } from "@/lib/places";
 import { addDaysKey, fmtRange, ptToDate } from "@/lib/time";
+import { tripRange, upcomingTrips } from "@/lib/trips";
 import type { Place } from "@/lib/types";
 
 // Tools run on the server with the signed-in member's Supabase session.
@@ -213,6 +214,19 @@ export function createChatTools() {
       },
     }),
 
+    get_trips: tool({
+      description:
+        "Upcoming trips: name, slug and dates only. Call this when the person is planning a meeting about a trip, then pass the slug to draft_plan.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const trips = upcomingTrips(await getTrips());
+        return {
+          ok: true as const,
+          trips: trips.map((t) => ({ name: t.name, slug: t.slug, startDate: t.start_date, endDate: t.end_date, dates: tripRange(t) })),
+        };
+      },
+    }),
+
     draft_plan: tool({
       description:
         "Draft a plan for the member to post. This writes nothing; it validates the draft and returns it. Tell the member to tap \"Post plan\".",
@@ -224,6 +238,7 @@ export function createChatTools() {
         customLocation: z.string().max(80).optional().describe("Only when no map place fits"),
         description: z.string().max(500).optional(),
         minIn: z.number().int().min(1).max(50).default(3),
+        trip: z.string().max(40).optional().describe("A trip slug from get_trips, when this is a meeting about that trip"),
       }),
       execute: async (input) => {
         try {
@@ -240,6 +255,12 @@ export function createChatTools() {
             return fail("Give a placeId from search_places or a customLocation.");
           }
 
+          let trip: { id: string; name: string; slug: string } | undefined;
+          if (input.trip) {
+            trip = upcomingTrips(await getTrips()).find((t) => t.slug === input.trip);
+            if (!trip) return fail("That trip isn't upcoming. Use a slug from get_trips, or leave trip out.");
+          }
+
           const data = await getAvailabilityData(startsAt, endsAt);
           const freeIds = freeMembersFor(startsAt, endsAt, data);
           const nameOf = new Map(data.members.map((m) => [m.id, m.name]));
@@ -254,6 +275,9 @@ export function createChatTools() {
               customLocation: place ? null : input.customLocation!.trim(),
               description: input.description?.trim() ?? "",
               minIn: input.minIn,
+              tripId: trip?.id ?? null,
+              tripName: trip?.name ?? null,
+              tripSlug: trip?.slug ?? null,
               label: fmtRange(startsAt, endsAt),
               freeCount: freeIds.length,
               memberCount: data.members.length,

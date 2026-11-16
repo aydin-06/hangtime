@@ -31,6 +31,7 @@ export type PlanFormInitial = {
   customLocation: string;
   description: string;
   minIn: number;
+  tripId: string | null;
 };
 
 type MemberLite = { id: string; name: string; color: string };
@@ -42,6 +43,7 @@ export function PlanForm({
   homes,
   availability,
   members,
+  trips = [],
   onDone,
 }: {
   mode: { kind: "create" } | { kind: "edit"; planId: string };
@@ -50,6 +52,8 @@ export function PlanForm({
   homes: Home[];
   availability: SerializedAvailability;
   members: MemberLite[];
+  /** Upcoming trips for the "For a trip" select (plus this plan's own trip when editing). */
+  trips?: { id: string; name: string }[];
   onDone?: () => void;
 }) {
   const router = useRouter();
@@ -62,6 +66,7 @@ export function PlanForm({
   const [useCustom, setUseCustom] = useState(!initial.placeId && !!initial.customLocation);
   const [description, setDescription] = useState(initial.description);
   const [minIn, setMinIn] = useState(String(initial.minIn));
+  const [tripId, setTripId] = useState<string | null>(initial.tripId);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ id: string; message: string } | null>(null);
@@ -115,6 +120,7 @@ export function PlanForm({
       startsAt: span.s.toISOString(),
       endsAt: span.e.toISOString(),
       minIn: Number(minIn) || 1,
+      tripId,
     };
     startTransition(async () => {
       if (mode.kind === "edit") {
@@ -140,6 +146,7 @@ export function PlanForm({
           where,
           inCount: 1,
           minIn: input.minIn,
+          tripName: trips.find((t) => t.id === tripId)?.name ?? null,
           siteUrl: publicEnv.siteUrl,
         }),
       });
@@ -302,6 +309,26 @@ export function PlanForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
+
+        {trips.length > 0 && (
+          <div className="space-y-2">
+            <Label htmlFor="plan-trip">For a trip</Label>
+            <select
+              id="plan-trip"
+              value={tripId ?? ""}
+              onChange={(e) => setTripId(e.target.value || null)}
+              className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <option value="">Not for a trip</option>
+              {trips.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-sm text-muted-foreground">A planning meeting shows up on that trip&apos;s page.</p>
+          </div>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="plan-min">Minimum people</Label>

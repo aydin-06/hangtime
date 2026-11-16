@@ -4,14 +4,15 @@ import { CalendarPlus, Plus } from "lucide-react";
 import { PlanCard } from "@/components/plans/PlanCard";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
-import { getMembers, getPlaces, getPlans } from "@/lib/data";
+import { getMembers, getPlaces, getPlans, getTrips } from "@/lib/data";
 import { planWhere, splitPlans } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Plans" };
 
 export default async function PlansPage() {
   const { userId } = await requireMember("/plans");
-  const [plans, places, members] = await Promise.all([getPlans(), getPlaces(), getMembers()]);
+  const [plans, places, members, trips] = await Promise.all([getPlans(), getPlaces(), getMembers(), getTrips()]);
+  const tripsById = new Map(trips.map((t) => [t.id, { name: t.name, slug: t.slug }]));
   const placesById = new Map(places.map((p) => [p.id, p]));
   const membersById = new Map(members.map((m) => [m.id, m]));
   const { upcoming, past } = splitPlans(plans);
@@ -50,6 +51,7 @@ export default async function PlansPage() {
                 membersById={membersById}
                 meId={userId}
                 showRsvp
+                trip={p.trip_id ? (tripsById.get(p.trip_id) ?? null) : null}
               />
             </li>
           ))}
@@ -73,6 +75,7 @@ export default async function PlansPage() {
                   membersById={membersById}
                   meId={userId}
                   past
+                  trip={p.trip_id ? (tripsById.get(p.trip_id) ?? null) : null}
                 />
               </li>
             ))}

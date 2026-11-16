@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Users } from "lucide-react";
+import { MapPin, Mountain, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { RsvpButtons } from "./RsvpButtons";
@@ -24,6 +24,7 @@ export function PlanCard({
   meId,
   showRsvp = false,
   past = false,
+  trip = null,
 }: {
   plan: PlanWithRsvps;
   where: string;
@@ -31,6 +32,8 @@ export function PlanCard({
   meId: string;
   showRsvp?: boolean;
   past?: boolean;
+  /** The trip this plan is a meeting for, shown as a chip that links to it. */
+  trip?: { name: string; slug: string } | null;
 }) {
   const ins = plan.rsvps.filter((r) => r.response === "in");
   const mine = (plan.rsvps.find((r) => r.user_id === meId)?.response ?? null) as RsvpResponse | null;
@@ -68,6 +71,14 @@ export function PlanCard({
           </p>
         </div>
       </Link>
+      {trip && (
+        <Link
+          href={`/trips/${trip.slug}`}
+          className="mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-ink no-underline transition-colors duration-150 hover:bg-sand/70"
+        >
+          <Mountain className="size-3.5" aria-hidden /> {trip.name}
+        </Link>
+      )}
       {showRsvp && !cancelled && !past && (
         <RsvpButtons
           planId={plan.id}

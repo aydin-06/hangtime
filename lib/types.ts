@@ -61,6 +61,7 @@ export type Plan = {
   created_by: string;
   created_at: string;
   cancelled_at: string | null;
+  trip_id: string | null; // set when the plan is a meeting about a trip
 };
 
 export type Rsvp = {

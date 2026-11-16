@@ -24,6 +24,9 @@ export type Draft = {
   freeCount: number;
   memberCount: number;
   notFreeNames: (string | undefined)[];
+  tripId?: string | null;
+  tripName?: string | null;
+  tripSlug?: string | null;
 };
 
 /** The bot never posts by itself: the member taps "Post plan". */
@@ -43,6 +46,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
           startsAt: draft.startsAt,
           endsAt: draft.endsAt,
           minIn: draft.minIn,
+          tripId: draft.tripId ?? null,
         },
         "bot",
       );
@@ -57,6 +61,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
           where: draft.placeName ?? draft.customLocation ?? "TBD",
           inCount: 1,
           minIn: draft.minIn,
+          tripName: draft.tripName ?? null,
           siteUrl: publicEnv.siteUrl,
         }),
       });
@@ -76,6 +81,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
   if (draft.placeId) params.set("place", draft.placeId);
   if (draft.customLocation) params.set("location", draft.customLocation);
   if (draft.description) params.set("description", draft.description);
+  if (draft.tripSlug) params.set("trip", draft.tripSlug);
 
   return (
     <div className="self-stretch overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(30,42,38,.06),0_8px_24px_rgba(30,42,38,.08)]">
@@ -88,6 +94,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
           </p>
           <p className="text-sm text-muted-foreground">
             {draft.placeName ?? draft.customLocation}
+            {draft.tripName && ` · for ${draft.tripName}`}
             {draft.notFreeNames.length > 0 && ` · not free: ${draft.notFreeNames.filter(Boolean).join(", ")}`}
           </p>
         </div>

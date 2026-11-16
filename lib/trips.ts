@@ -33,6 +33,11 @@ export function tripStatus(t: TripLike, now = new Date()): TripStatus {
   return "upcoming";
 }
 
+/** Trips that haven't ended and weren't archived, soonest first. For the plan form and the chatbot. */
+export function upcomingTrips<T extends TripLike>(trips: T[], now = new Date()): T[] {
+  return trips.filter((t) => tripStatus(t, now) !== "past").sort((a, b) => a.start_date.localeCompare(b.start_date));
+}
+
 /** "54 days", "1 day", "Today", "Now" while it's on, "Past" afterwards. */
 export function countdownLabel(t: TripLike, now = new Date()): string {
   const status = tripStatus(t, now);

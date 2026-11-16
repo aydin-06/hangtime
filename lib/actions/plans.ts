@@ -13,6 +13,7 @@ const planSchema = z
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
     minIn: z.number().int().min(1, "Need at least 1 person.").max(50),
+    tripId: z.uuid().nullable().optional(),
   })
   .refine((p) => new Date(p.endsAt) > new Date(p.startsAt), {
     message: "The end time has to be after the start.",
@@ -34,6 +35,7 @@ function toRow(p: z.output<typeof planSchema>) {
     starts_at: new Date(p.startsAt).toISOString(),
     ends_at: new Date(p.endsAt).toISOString(),
     min_in: p.minIn,
+    trip_id: p.tripId ?? null,
   };
 }
 

@@ -36,6 +36,7 @@ export function PlanActions({
   homes,
   availability,
   members,
+  trips,
   cancelled,
 }: {
   planId: string;
@@ -45,6 +46,7 @@ export function PlanActions({
   homes: Home[];
   availability: SerializedAvailability;
   members: { id: string; name: string; color: string }[];
+  trips: { id: string; name: string }[];
   cancelled: boolean;
 }) {
   const router = useRouter();
@@ -90,6 +92,7 @@ export function PlanActions({
               homes={homes}
               availability={availability}
               members={members}
+              trips={trips}
               onDone={() => setEditing(false)}
             />
           </div>

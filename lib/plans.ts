@@ -45,6 +45,7 @@ export function planToFormInitial(plan: PlanWithRsvps): PlanFormInitial {
     customLocation: plan.custom_location ?? "",
     description: plan.description ?? "",
     minIn: plan.min_in,
+    tripId: plan.trip_id,
   };
 }
 
@@ -56,6 +57,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function initialFromParams(
   sp: Record<string, string | string[] | undefined>,
   places: Place[],
+  trips: { id: string; slug: string; name: string }[] = [],
 ): PlanFormInitial {
   const get = (k: string) => {
     const v = sp[k];
@@ -63,8 +65,11 @@ export function initialFromParams(
   };
   const place = get("place");
   const minIn = Number(get("min"));
+  // ?trip=<slug> preselects the trip and, unless a title was given, suggests "<Trip name> planning".
+  const trip = trips.find((t) => t.slug === get("trip"));
   return {
-    title: get("title").slice(0, 80),
+    title: (get("title") || (trip ? `${trip.name} planning` : "")).slice(0, 80),
+    tripId: trip?.id ?? null,
     date: DATE_RE.test(get("date")) ? get("date") : todayKey(),
     start: TIME_RE.test(get("start")) ? get("start") : "19:00",
     end: TIME_RE.test(get("end")) ? get("end") : "21:00",
