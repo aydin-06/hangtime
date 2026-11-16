@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FaceStack } from "@/components/availability/FaceStack";
 import { FreeBlockSheet } from "@/components/availability/FreeBlockSheet";
+import { PlanBlock } from "@/components/availability/PlanBlock";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { Button } from "@/components/ui/button";
 import { buildSlots, computeSlotAvailability } from "@/lib/availability";
@@ -15,12 +16,15 @@ import {
   TILE_GAP,
   blockRange,
   freeLabel,
+  layoutPlans,
   mergeFreeBlocks,
   orderFaces,
+  planIntervals,
   tileContent,
   type FreeBlock,
 } from "@/lib/group-blocks";
 import { DAY_NAMES, DAY_NAMES_LONG, GRID_END_MIN, GRID_START_MIN, addDaysKey, fmtDateKey, fmtWeekRange, ptToDate } from "@/lib/time";
+import type { CalendarPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type CalendarPerson = { id: string; name: string; color: string; avatarUrl?: string | null };
@@ -42,6 +46,7 @@ export function GroupCalendar({
   data,
   members,
   meId,
+  plans,
   weekStart,
   todayKey,
   nowIso,
@@ -53,6 +58,7 @@ export function GroupCalendar({
   data: SerializedAvailability;
   members: CalendarPerson[];
   meId: string;
+  plans: CalendarPlan[]; // proposed and confirmed plans overlapping this week
   weekStart: string; // Monday, yyyy-MM-dd
   todayKey: string;
   nowIso: string;
@@ -69,6 +75,15 @@ export function GroupCalendar({
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, d) => addDaysKey(weekStart, d)), [weekStart]);
 
+  // Plans drawn on the calendar (all of them for now; filters come with the controls). A visible plan
+  // hides the free time under it.
+  const visiblePlans = plans;
+  const planById = useMemo(() => new Map(plans.map((p) => [p.id, p])), [plans]);
+  const pieces = useMemo(
+    () => layoutPlans(visiblePlans.map((p) => ({ id: p.id, start: new Date(p.startsAt), end: new Date(p.endsAt) }))),
+    [visiblePlans],
+  );
+
   // The same slots the old heatmap used, limited to the selected people, then merged into blocks.
   const blocks = useMemo(() => {
     const slots = computeSlotAvailability(
@@ -76,8 +91,8 @@ export function GroupCalendar({
       deserializeAvailability(data),
       ids,
     );
-    return mergeFreeBlocks(slots, []);
-  }, [data, weekStart, ids, now]);
+    return mergeFreeBlocks(slots, planIntervals(visiblePlans));
+  }, [data, weekStart, ids, now, visiblePlans]);
 
   const nameOf = (id: string) => people.get(id)?.name ?? "";
 
@@ -130,7 +145,7 @@ export function GroupCalendar({
       </div>
 
       {/* --pph is pixels per hour: 32 on phones, 40 from 1024 px wide. Everything is positioned from it. */}
-      <div className="[--pph:32px] lg:[--pph:40px]">
+      <div className="[--cascade:22%] [--pph:32px] lg:[--cascade:26%] lg:[--pph:40px]">
         <div className={cn(columns, "pb-1.5 text-center text-xs font-semibold text-muted-foreground")}>
           <span aria-hidden />
           {days.map((k, i) => (
@@ -225,12 +240,20 @@ export function GroupCalendar({
                     </button>
                   );
                 })}
+              {pieces
+                .filter((pc) => pc.dateKey === dateKey)
+                .map((pc) => {
+                  const plan = planById.get(pc.id);
+                  return plan ? (
+                    <PlanBlock key={`${pc.id}-${pc.dateKey}`} plan={plan} piece={pc} dayName={DAY_NAMES_LONG[dayIndex]} now={now} mode="week" />
+                  ) : null;
+                })}
             </div>
           ))}
         </div>
       </div>
 
-      {blocks.length === 0 && (
+      {blocks.length === 0 && pieces.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">Nobody has shared free time this week.</p>
       )}
 

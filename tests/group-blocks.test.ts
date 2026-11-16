@@ -321,3 +321,54 @@ describe("planSomethingTimes", () => {
     expect(planSomethingTimes({ dateKey: SAT, startMin: 1380, endMin: 1440 }, ptToDate("2026-11-18", 600))).toEqual({ date: SAT, start: "23:00", end: "23:59" });
   });
 });
+
+import { dayStatusText, needsPill, planAriaLabel, planLines, planNeeds, planStatusText } from "@/lib/group-blocks";
+
+describe("planLines (lines that fit)", () => {
+  it("desktop keeps the title always, adds time from 40 px and status from 58 px", () => {
+    expect(planLines(20, "desktop")).toEqual({ time: false, place: false, status: false });
+    expect(planLines(40, "desktop")).toEqual({ time: true, place: false, status: false });
+    expect(planLines(58, "desktop")).toEqual({ time: true, place: false, status: true });
+  });
+  it("phones show the status line only when there is room, and never a time", () => {
+    expect(planLines(20, "phone")).toEqual({ time: false, place: false, status: false });
+    expect(planLines(32, "phone")).toEqual({ time: false, place: false, status: true });
+  });
+  it("the day view reveals time, place and the pill in that order as it grows", () => {
+    expect(planLines(30, "day")).toEqual({ time: false, place: false, status: false });
+    expect(planLines(46, "day")).toEqual({ time: true, place: false, status: false });
+    expect(planLines(62, "day")).toEqual({ time: true, place: true, status: false });
+    expect(planLines(88, "day")).toEqual({ time: true, place: true, status: true });
+  });
+});
+
+describe("needs and status wording", () => {
+  it("counts how many more a proposed plan needs, never below zero", () => {
+    expect(planNeeds(5, 3)).toBe(2);
+    expect(planNeeds(3, 3)).toBe(0);
+    expect(planNeeds(3, 7)).toBe(0);
+  });
+  it("writes the pill as 'Needs N more' on desktop and 'need N' on phones", () => {
+    expect(needsPill(2, false)).toBe("Needs 2 more");
+    expect(needsPill(2, true)).toBe("need 2");
+    expect(needsPill(0, false)).toBe("");
+  });
+  it("shows '9 in' for confirmed plans and the pill for proposed ones", () => {
+    expect(planStatusText({ status: "confirmed", minIn: 3, inCount: 9 }, false)).toEqual({ text: "9 in", pill: false });
+    expect(planStatusText({ status: "proposed", minIn: 5, inCount: 3 }, false)).toEqual({ text: "Needs 2 more", pill: true });
+    expect(planStatusText({ status: "proposed", minIn: 5, inCount: 3 }, true)).toEqual({ text: "need 2", pill: true });
+    expect(planStatusText({ status: "proposed", minIn: 3, inCount: 3 }, false)).toEqual({ text: "3 in", pill: false });
+  });
+  it("day view status reads '9 in · confirmed' or '3 in · needs 2 more'", () => {
+    expect(dayStatusText({ status: "confirmed", minIn: 3, inCount: 9 })).toBe("9 in · confirmed");
+    expect(dayStatusText({ status: "proposed", minIn: 5, inCount: 3 })).toBe("3 in · needs 2 more");
+  });
+  it("gives a plan an accessible name that says its kind, time and need", () => {
+    expect(planAriaLabel({ title: "Pickup soccer", status: "proposed", minIn: 6, inCount: 4 }, "Saturday", "4 PM to 6 PM")).toBe(
+      "Proposed plan: Pickup soccer, Saturday 4 PM to 6 PM, needs 2 more",
+    );
+    expect(planAriaLabel({ title: "Dinner", status: "confirmed", minIn: 3, inCount: 9 }, "Friday", "7 PM to 9 PM")).toBe(
+      "Confirmed plan: Dinner, Friday 7 PM to 9 PM, 9 in",
+    );
+  });
+});

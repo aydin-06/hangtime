@@ -225,3 +225,57 @@ export function planSomethingTimes(
   const clock = (m: number) => (m >= 1440 ? "23:59" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
   return { date: block.dateKey, start: clock(startMin), end: clock(endMin) };
 }
+
+// ---- Plan text (section 6) ------------------------------------------------------------------------
+
+export type PlanView = "desktop" | "phone" | "day";
+
+/**
+ * Which optional lines fit in a plan of this height. Lines that don't fit are hidden from the bottom
+ * up, and the title is always kept. Desktop shows title, time, then status; phones show title then
+ * status; the day view shows title, time, place, then the pill.
+ */
+export function planLines(heightPx: number, view: PlanView): { time: boolean; place: boolean; status: boolean } {
+  if (view === "phone") return { time: false, place: false, status: heightPx >= 32 };
+  if (view === "desktop") return { time: heightPx >= 40, place: false, status: heightPx >= 58 };
+  return { time: heightPx >= 46, place: heightPx >= 62, status: heightPx >= 88 };
+}
+
+/** How many more people a proposed plan needs, never below zero. */
+export function planNeeds(minIn: number, inCount: number): number {
+  return Math.max(0, minIn - inCount);
+}
+
+/** "Needs 2 more" on desktop and in the day view; "need 2" on phones. Empty when nobody more is needed. */
+export function needsPill(need: number, compact: boolean): string {
+  if (need <= 0) return "";
+  return compact ? `need ${need}` : `Needs ${need} more`;
+}
+
+/** The status wording under a plan's title in the week view: "9 in", or the pill text when proposed. */
+export function planStatusText(p: { status: "proposed" | "confirmed"; minIn: number; inCount: number }, compact: boolean): { text: string; pill: boolean } {
+  if (p.status === "proposed") {
+    const pill = needsPill(planNeeds(p.minIn, p.inCount), compact);
+    if (pill) return { text: pill, pill: true };
+  }
+  return { text: `${p.inCount} in`, pill: false };
+}
+
+/** The day view's status: "9 in · confirmed" or "3 in · needs 2 more". */
+export function dayStatusText(p: { status: "proposed" | "confirmed"; minIn: number; inCount: number }): string {
+  if (p.status === "confirmed") return `${p.inCount} in · confirmed`;
+  const need = planNeeds(p.minIn, p.inCount);
+  return need > 0 ? `${p.inCount} in · needs ${need} more` : `${p.inCount} in · proposed`;
+}
+
+/** "Proposed plan: Pickup soccer, Saturday 4 PM to 6 PM, needs 2 more". */
+export function planAriaLabel(
+  p: { title: string; status: "proposed" | "confirmed"; minIn: number; inCount: number },
+  dayName: string,
+  range: string,
+): string {
+  const kind = p.status === "confirmed" ? "Confirmed plan" : "Proposed plan";
+  const need = planNeeds(p.minIn, p.inCount);
+  const tail = p.status === "confirmed" ? `${p.inCount} in` : need > 0 ? `needs ${need} more` : `${p.inCount} in`;
+  return `${kind}: ${p.title}, ${dayName} ${range}, ${tail}`;
+}

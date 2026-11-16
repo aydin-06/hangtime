@@ -10,6 +10,7 @@ import { calendarConfigured } from "@/lib/calendar/sync";
 import {
   getAvailabilityData,
   getCalendarImports,
+  getCalendarPlans,
   getMembers,
   getMySchedule,
   getWeekEdits,
@@ -222,13 +223,14 @@ async function Group({ weekParam, meId }: { weekParam?: string; meId: string }) 
   const from = ptToDate(week, 0);
   const to = ptToDate(addDaysKey(week, 7), 0);
 
-  const [data, members] = await Promise.all([getAvailabilityData(from, to), getMembers()]);
+  const [data, members, plans] = await Promise.all([getAvailabilityData(from, to), getMembers(), getCalendarPlans(from, to)]);
 
   return (
     <GroupCalendar
       data={serializeAvailability(data)}
       members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
       meId={meId}
+      plans={plans}
       weekStart={week}
       todayKey={todayKey(now)}
       nowIso={now.toISOString()}
