@@ -144,3 +144,49 @@ export type PostMedia = {
 };
 
 export type PostFull = Post & { media: PostMedia[]; people: string[] };
+
+export type TripItemKind = "lodging" | "itinerary" | "info";
+
+export type TripItem = {
+  id: string;
+  trip_id: string;
+  kind: TripItemKind;
+  title: string;
+  body: string | null;
+  location: string | null;
+  url: string | null;
+  starts_at: string | null; // trip-local clock time, no zone: 2027-01-08T19:00:00
+  ends_at: string | null;
+  idea_id: string | null;
+  sort: number;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type TripTravelMode = "flight" | "car" | "other";
+
+export type TripTravel = {
+  id: string;
+  trip_id: string;
+  user_id: string;
+  direction: "arriving" | "leaving";
+  mode: TripTravelMode;
+  carrier: string | null;
+  number: string | null;
+  from_place: string | null;
+  to_place: string | null;
+  departs_at: string | null; // local clock time as typed
+  arrives_at: string | null;
+  note: string | null;
+  updated_at: string;
+};
+
+export type TripIdea = {
+  id: string;
+  trip_id: string;
+  title: string;
+  note: string | null;
+  url: string | null;
+  created_by: string;
+  created_at: string;
+};

@@ -23,6 +23,9 @@ import type {
   PostFull,
   PostMedia,
   Plan,
+  TripIdea,
+  TripItem,
+  TripTravel,
   Profile,
   Rsvp,
 } from "@/lib/types";
@@ -383,4 +386,53 @@ export async function getMediaUsage(): Promise<number> {
   const { supabase } = await getSession();
   const { data } = await supabase.from("media_usage").select("bytes").maybeSingle();
   return Number((data as { bytes: number } | null)?.bytes ?? 0);
+}
+
+export type TripIdeaView = TripIdea & { votes: number; voted: boolean; planned: boolean };
+
+export type TripDetail = {
+  trip: TripRow;
+  items: TripItem[];
+  optedOut: string[]; // user ids who can't make it
+  travel: TripTravel[];
+  ideas: TripIdeaView[];
+};
+
+/** A trip with everything shown on its page. Null when the slug doesn't exist. */
+export async function getTripDetail(slug: string, userId: string): Promise<TripDetail | null> {
+  const { supabase } = await getSession();
+  const trip = (await getTrips()).find((t) => t.slug === slug);
+  if (!trip) return null;
+
+  const [items, optouts, travel, ideas] = await Promise.all([
+    supabase.from("trip_items").select("*").eq("trip_id", trip.id).order("sort", { ascending: true }).order("updated_at"),
+    supabase.from("trip_optouts").select("user_id").eq("trip_id", trip.id),
+    supabase.from("trip_travel").select("*").eq("trip_id", trip.id),
+    supabase.from("trip_ideas").select("*").eq("trip_id", trip.id).order("created_at", { ascending: true }),
+  ]);
+  for (const r of [items, optouts, travel, ideas]) if (r.error) throw r.error;
+
+  const ideaRows = (ideas.data ?? []) as TripIdea[];
+  const votes = ideaRows.length
+    ? await supabase.from("trip_idea_votes").select("idea_id, user_id").in("idea_id", ideaRows.map((i) => i.id))
+    : { data: [] as { idea_id: string; user_id: string }[], error: null };
+  if (votes.error) throw votes.error;
+  const voteRows = (votes.data ?? []) as { idea_id: string; user_id: string }[];
+  const itemRows = (items.data ?? []) as TripItem[];
+  const planned = new Set(itemRows.map((i) => i.idea_id).filter((x): x is string => !!x));
+
+  const ideaViews = ideaRows
+    .map((i): TripIdeaView => {
+      const mine = voteRows.filter((v) => v.idea_id === i.id);
+      return { ...i, votes: mine.length, voted: mine.some((v) => v.user_id === userId), planned: planned.has(i.id) };
+    })
+    .sort((a, b) => b.votes - a.votes || a.created_at.localeCompare(b.created_at));
+
+  return {
+    trip,
+    items: itemRows,
+    optedOut: ((optouts.data ?? []) as { user_id: string }[]).map((o) => o.user_id),
+    travel: (travel.data ?? []) as TripTravel[],
+    ideas: ideaViews,
+  };
 }

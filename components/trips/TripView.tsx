@@ -1,0 +1,227 @@
+import Link from "next/link";
+import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
+import { IdeasSection } from "@/components/trips/IdeasSection";
+import { GoingControl } from "@/components/trips/GoingControl";
+import { TravelSection } from "@/components/trips/TravelSection";
+import { MemberAvatar } from "@/components/shell/MemberAvatar";
+import type { TripDetail } from "@/lib/data";
+import type { Profile, TripItem } from "@/lib/types";
+import { fmtDateKey } from "@/lib/time";
+import { fmtLocal, fmtLocalTime, groupItinerary, hasClockTime, tzCaption } from "@/lib/trip-format";
+import { countdownLabel, tripDays, tripRange, tripStatus } from "@/lib/trips";
+
+const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
+
+function Section({ id, title, caption, children }: { id: string; title: string; caption?: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <div className="space-y-0.5">
+        <h2 id={id} className="font-display text-[1.375rem] leading-tight">
+          {title}
+        </h2>
+        {caption && <p className="text-xs text-muted-foreground">{caption}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">{children}</p>
+);
+
+function ItemLink({ url }: { url: string | null }) {
+  const href = safeUrl(url);
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+      <ExternalLink className="size-3.5 shrink-0" aria-hidden /> {href.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)}
+    </a>
+  );
+}
+
+function LodgingCard({ item }: { item: TripItem }) {
+  return (
+    <li className="space-y-1.5 rounded-2xl border border-line bg-surface p-4">
+      <p className="font-semibold">{item.title}</p>
+      {item.location && (
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {item.location}
+        </p>
+      )}
+      {(item.starts_at || item.ends_at) && (
+        <p className="flex items-start gap-1.5 text-sm">
+          <CalendarDays className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span>
+            {item.starts_at && <>Check-in {fmtLocal(item.starts_at, "EEE MMM d")}{hasClockTime(item.starts_at) && `, ${fmtLocalTime(item.starts_at)}`}</>}
+            {item.starts_at && item.ends_at && " · "}
+            {item.ends_at && <>Check-out {fmtLocal(item.ends_at, "EEE MMM d")}{hasClockTime(item.ends_at) && `, ${fmtLocalTime(item.ends_at)}`}</>}
+          </span>
+        </p>
+      )}
+      {item.body && <p className="whitespace-pre-wrap text-sm leading-snug">{item.body}</p>}
+      <ItemLink url={item.url} />
+    </li>
+  );
+}
+
+/** Everything on a trip's page. Pure presentation: the route loads the data and passes it in. */
+export function TripView({ detail, members, userId, planner, now = new Date() }: { detail: TripDetail; members: Profile[]; userId: string; planner: boolean; now?: Date }) {
+  const { trip, items, optedOut, travel, ideas } = detail;
+  const status = tripStatus(trip, now);
+  const past = status === "past";
+  const readOnly = past && !planner;
+
+  const out = new Set(optedOut);
+  const going = members.filter((m) => !out.has(m.id));
+  const notGoing = members.filter((m) => out.has(m.id));
+  const meGoing = !out.has(userId);
+  const names = Object.fromEntries(members.map((m) => [m.id, m.display_name]));
+  const days = tripDays(trip);
+
+  const lodging = items.filter((i) => i.kind === "lodging");
+  const itinerary = groupItinerary(items.filter((i) => i.kind === "itinerary"), days);
+  const hasItinerary = itinerary.some((d) => d.items.length > 0);
+  const info = items.filter((i) => i.kind === "info");
+  const tz = tzCaption(trip.timezone, trip.start_date);
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      {past && (
+        <div role="status" className="space-y-2 rounded-2xl bg-sand p-4">
+          <p className="font-semibold">{trip.archived_at ? "This trip was archived" : "This trip has happened"}</p>
+          <p className="text-sm text-muted-foreground">
+            {readOnly ? "It's read-only now." : "It's read-only for members. As a trip planner you can still edit it."}
+          </p>
+          {!trip.archived_at && (
+            <Link
+              href={`/posts/new?trip=${trip.slug}`}
+              className="inline-flex h-11 items-center rounded-full bg-cypress px-5 text-[0.9375rem] font-semibold text-white no-underline hover:bg-cypress/90 hover:text-white"
+            >
+              Post about this trip
+            </Link>
+          )}
+        </div>
+      )}
+
+      <header className="space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="page-title">{trip.name}</h1>
+            <span className="rounded-full bg-cypress px-3 py-1 text-sm font-semibold text-white">{countdownLabel(trip, now)}</span>
+          </div>
+          <p className="text-muted-foreground">
+            {trip.destination && <>{trip.destination} · </>}
+            {tripRange(trip)}
+          </p>
+        </div>
+
+        <GoingControl tripId={trip.id} initialGoing={meGoing} disabled={readOnly} />
+
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold">Going ({going.length})</p>
+            <ul className="flex flex-wrap gap-1.5">
+              {going.map((m) => (
+                <li key={m.id} title={m.display_name}>
+                  <MemberAvatar name={m.display_name} color={m.color} size={36} />
+                  <span className="sr-only">{m.display_name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {notGoing.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-semibold text-muted-foreground">Not going ({notGoing.length})</p>
+              <ul className="flex flex-wrap gap-1.5 opacity-45">
+                {notGoing.map((m) => (
+                  <li key={m.id} title={m.display_name}>
+                    <MemberAvatar name={m.display_name} color={m.color} size={36} />
+                    <span className="sr-only">{m.display_name}, not going</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {trip.summary && (
+        <Section id="about" title="About">
+          <p className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{trip.summary}</p>
+        </Section>
+      )}
+
+      <Section id="staying" title="Where we're staying" caption={lodging.length ? tz : undefined}>
+        {lodging.length === 0 ? <Empty>No place booked yet.</Empty> : <ul className="space-y-3">{lodging.map((i) => <LodgingCard key={i.id} item={i} />)}</ul>}
+      </Section>
+
+      <Section id="travel" title="Getting there and back">
+        <TravelSection
+          tripId={trip.id}
+          people={going.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+          travel={travel}
+          meId={userId}
+          meGoing={meGoing}
+          readOnly={readOnly}
+        />
+      </Section>
+
+      <Section id="itinerary" title="Itinerary" caption={hasItinerary ? tz : undefined}>
+        {!hasItinerary ? (
+          <Empty>Nothing planned yet. Pin an idea or add something to a day.</Empty>
+        ) : (
+          <div className="space-y-5">
+            {itinerary.map((d) => (
+              <div key={d.day ?? "undated"} className="space-y-2">
+                {d.items.length === 0 ? (
+                  <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                    <span className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{d.day ? fmtDateKey(d.day, "EEEE, MMM d") : "No day set"}</span>
+                    <span className="text-muted-foreground">Free day</span>
+                  </p>
+                ) : (
+                  <>
+                    <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{d.day ? fmtDateKey(d.day, "EEEE, MMM d") : "No day set"}</h3>
+                    <ul className="space-y-2">
+                      {d.items.map((i) => (
+                        <li key={i.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
+                          <span className="w-16 shrink-0 text-sm font-semibold text-cypress">{hasClockTime(i.starts_at) ? fmtLocalTime(i.starts_at) : "Anytime"}</span>
+                          <span className="min-w-0 flex-1 space-y-1">
+                            <span className="block font-semibold">{i.title}</span>
+                            {i.location && <span className="block text-sm text-muted-foreground">{i.location}</span>}
+                            {i.body && <span className="block whitespace-pre-wrap text-sm leading-snug">{i.body}</span>}
+                            <ItemLink url={i.url} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section id="ideas" title="Ideas">
+        <IdeasSection tripId={trip.id} ideas={ideas} names={names} meId={userId} isPlanner={planner} days={days} readOnly={readOnly} />
+      </Section>
+
+      <Section id="good-to-know" title="Good to know">
+        {info.length === 0 ? (
+          <Empty>Nothing here yet, like what to pack.</Empty>
+        ) : (
+          <ul className="space-y-3">
+            {info.map((i) => (
+              <li key={i.id} className="space-y-1 rounded-2xl border border-line bg-surface p-4">
+                <p className="font-semibold">{i.title}</p>
+                {i.body && <p className="whitespace-pre-wrap text-sm leading-snug">{i.body}</p>}
+                <ItemLink url={i.url} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  );
+}
