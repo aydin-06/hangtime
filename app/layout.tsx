@@ -1,11 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import { Caveat, Figtree, Fraunces } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
+  subsets: ["latin"],
+  weight: "600",
+  display: "swap",
+});
+
+// Handwriting: wall captions only (concept C)
+const caveat = Caveat({
+  variable: "--font-caveat",
   subsets: ["latin"],
   weight: "600",
   display: "swap",
@@ -40,7 +48,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${figtree.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${figtree.variable} ${caveat.variable}`}>
       <body className="min-h-dvh bg-paper text-ink">
         {children}
         <Toaster position="top-center" />

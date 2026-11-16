@@ -211,3 +211,31 @@
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+
+/* Collage wall (concept C). The wall is the only place anything is rotated. */
+.wall-piece {
+  position: absolute;
+  transform: rotate(var(--tilt, 0deg)) translateY(0);
+  transition: transform 150ms ease-out;
+}
+.wall-piece:hover,
+.wall-piece:focus-visible {
+  transform: rotate(var(--tilt, 0deg)) translateY(-4px);
+  z-index: 10 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-piece {
+    transition: none;
+  }
+}
+.wall-photo-shadow {
+  box-shadow: 0 6px 18px rgba(30, 42, 38, 0.2);
+}
+.wall-note-shadow {
+  box-shadow: 0 4px 12px rgba(30, 42, 38, 0.18);
+}
+.wall-hand {
+  font-family: var(--font-caveat), "Caveat", cursive;
+  font-weight: 600;
+}
