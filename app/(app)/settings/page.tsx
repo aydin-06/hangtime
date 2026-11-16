@@ -30,6 +30,7 @@ export default async function SettingsPage() {
       {profile.is_admin && (
         <AdminPanel
           initialCode={inviteCode}
+          groupName={group.name}
           storageBytes={storageBytes}
           meId={userId}
           members={members.map((m) => ({

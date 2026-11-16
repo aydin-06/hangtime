@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, Copy, RefreshCw, UserMinus } from "lucide-react";
+import { Check, Copy, RefreshCw, Send, Share2, UserMinus, UserPlus } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,19 +15,25 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { removeMember, rotateInviteCode, setTripPlanner } from "@/lib/actions/admin";
+import { publicEnv } from "@/lib/env";
+import { buildInviteMessage } from "@/lib/invite";
+import { whatsappUrl } from "@/lib/whatsapp";
 
 type MemberRow = { id: string; name: string; color: string; isAdmin: boolean; isTripPlanner: boolean };
 
 export function AdminPanel({
   initialCode,
+  groupName,
   storageBytes,
   members,
   meId,
 }: {
   initialCode: string | null;
+  groupName: string;
   storageBytes: number;
   members: MemberRow[];
   meId: string;
@@ -35,6 +41,8 @@ export function AdminPanel({
   const [code, setCode] = useState(initialCode);
   const [list, setList] = useState(members);
   const [copied, setCopied] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [toRemove, setToRemove] = useState<MemberRow | null>(null);
   const [pending, startTransition] = useTransition();
@@ -48,6 +56,41 @@ export function AdminPanel({
     } catch {
       toast.error("Couldn't copy. Select the code and copy it by hand.");
     }
+  }
+
+  // The invite message: the login link and the current code together. Falls back to this page's
+  // own address if NEXT_PUBLIC_SITE_URL isn't set.
+  const inviteMessage = code
+    ? buildInviteMessage({
+        groupName,
+        appName: publicEnv.appName,
+        siteUrl: publicEnv.siteUrl || (typeof window !== "undefined" ? window.location.origin : ""),
+        code,
+      })
+    : "";
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteMessage);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 1800);
+    } catch {
+      toast.error("Couldn't copy. Select the message and copy it by hand.");
+    }
+  }
+
+  /** The system share menu (Messages, WhatsApp, Mail, AirDrop…) where the browser has one; otherwise copy. */
+  async function shareInvite() {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text: inviteMessage });
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === "AbortError")) toast.error("Couldn't open the share menu.");
+      }
+      return;
+    }
+    await copyInvite();
+    toast.success("Message copied. Paste it wherever you like.");
   }
 
   function rotate() {
@@ -106,6 +149,9 @@ export function AdminPanel({
             <RefreshCw /> Rotate
           </Button>
         </div>
+        <Button type="button" onClick={() => setInviting(true)} disabled={!code}>
+          <UserPlus /> Invite someone
+        </Button>
         <p className="text-sm text-muted-foreground">
           Share this once with each friend. Rotating it stops the old code from working; existing
           members stay.
@@ -157,6 +203,32 @@ export function AdminPanel({
           ))}
         </ul>
       </div>
+
+      <Dialog open={inviting} onOpenChange={setInviting}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Invite someone</DialogTitle>
+            <DialogDescription>Send this message to whoever you want. It has the login link and the invite code.</DialogDescription>
+          </DialogHeader>
+          <pre className="whitespace-pre-wrap break-words rounded-xl bg-sand p-3 font-sans text-sm leading-relaxed text-ink">{inviteMessage}</pre>
+          <div className="flex flex-col gap-2">
+            <Button type="button" size="lg" onClick={shareInvite}>
+              <Share2 /> Share…
+            </Button>
+            <a
+              href={whatsappUrl(inviteMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface text-[0.9375rem] font-semibold text-ink no-underline transition-colors duration-150 hover:bg-sand"
+            >
+              <Send className="size-4" aria-hidden /> Send to WhatsApp
+            </a>
+            <Button type="button" variant="ghost" className="text-cypress" onClick={copyInvite}>
+              {inviteCopied ? <Check /> : <Copy />} {inviteCopied ? "Copied" : "Copy message"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirmRotate} onOpenChange={setConfirmRotate}>
         <AlertDialogContent>
