@@ -47,7 +47,7 @@ export function NewMemberBanner() {
           Import your calendar or paint your week, so the group can tell when you&apos;re free.
         </p>
         <Link
-          href="/schedule"
+          href="/schedule?view=mine"
           onClick={dismiss}
           className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline"
         >

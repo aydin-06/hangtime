@@ -19,9 +19,9 @@ import { cn } from "@/lib/utils";
 
 const SCHEDULER_LINKS = [
   { href: "/scheduler", label: "Overview" },
+  { href: "/plans", label: "Plans" },
   { href: "/schedule", label: "Schedule" },
   { href: "/map", label: "Map" },
-  { href: "/plans", label: "Plans" },
   { href: "/ask", label: "Ask" },
 ] as const;
 

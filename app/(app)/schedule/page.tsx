@@ -23,21 +23,24 @@ export const metadata: Metadata = { title: "Schedule" };
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-type Tab = "link" | "file" | "manual";
+type Tab = "manual" | "link" | "file";
 type Mode = "manual" | "weekly";
 
-/** Build /schedule URLs, keeping only what differs from the defaults. */
+/**
+ * Build links for the Mine side. Group is the default view, so these always say view=mine;
+ * everything else is kept only when it differs from the defaults.
+ */
 function href(params: Record<string, string | undefined>) {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams({ view: "mine" });
   for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
-  const s = q.toString();
-  return s ? `/schedule?${s}` : "/schedule";
+  return `/schedule?${q.toString()}`;
 }
 
 export default async function SchedulePage({ searchParams }: { searchParams: SearchParams }) {
   const { userId, profile } = await requireMember("/schedule");
   const sp = await searchParams;
-  const view = first(sp.view) === "group" ? "group" : "mine";
+  // Group is the default. /schedule?view=mine shows Mine.
+  const view = first(sp.view) === "mine" ? "mine" : "group";
 
   return (
     <div className="space-y-6">
@@ -47,8 +50,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
           label="Schedule view"
           active={view}
           items={[
+            { key: "group", label: "Group", href: "/schedule" },
             { key: "mine", label: "Mine", href: "/schedule?view=mine" },
-            { key: "group", label: "Group", href: "/schedule?view=group" },
           ]}
         />
       </header>
@@ -107,11 +110,10 @@ async function Mine({
 }) {
   const [{ blocks, conflicts }, imports] = await Promise.all([getMySchedule(userId), getCalendarImports()]);
 
-  // Smart default: link import until the member has set anything up, then manual adjust.
+  // Manual adjust is always the default tab.
   const hasSetup = imports.length > 0 || blocks.length > 0 || conflicts.length > 0;
   const requested = first(sp.tab);
-  const tab: Tab =
-    requested === "link" || requested === "file" || requested === "manual" ? requested : hasSetup ? "manual" : "link";
+  const tab: Tab = requested === "link" || requested === "file" ? requested : "manual";
   const mode: Mode = first(sp.mode) === "weekly" ? "weekly" : "manual";
 
   const weekBlocks = blocks.map((b) => ({
@@ -128,11 +130,17 @@ async function Mine({
         active={tab}
         small
         items={[
+          { key: "manual", label: "Manual adjust", href: href({ tab: "manual" }) },
           { key: "link", label: "Paste link", href: href({ tab: "link" }) },
           { key: "file", label: "Upload file", href: href({ tab: "file" }) },
-          { key: "manual", label: "Manual adjust", href: href({ tab: "manual" }) },
         ]}
       />
+
+      {tab === "manual" && !hasSetup && (
+        <p className="text-sm text-muted-foreground">
+          Have a calendar already? Paste link or Upload file will fill this in for you.
+        </p>
+      )}
 
       {tab !== "manual" ? (
         <CalendarConnect sources={imports} configured={calendarConfigured()} mode={tab} />

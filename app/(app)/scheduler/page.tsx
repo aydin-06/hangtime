@@ -82,6 +82,40 @@ export default async function HomePage() {
 
       {mine.blocks.length === 0 && mine.conflicts.length === 0 && imports.length === 0 && <NewMemberBanner />}
 
+      <section aria-labelledby="up-heading" className="space-y-2.5">
+        <h2
+          id="up-heading"
+          className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
+        >
+          Coming up
+        </h2>
+        {upcoming.length === 0 ? (
+          <div className="rounded-2xl border border-line bg-surface p-5 text-center">
+            <p className="font-display text-xl">Nothing planned yet</p>
+            <Link
+              href="/plans/new"
+              className="mt-3 inline-flex h-11 items-center rounded-full bg-cypress px-5 text-sm font-semibold text-white no-underline"
+            >
+              New plan
+            </Link>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {upcoming.map((p) => (
+              <li key={p.id}>
+                <PlanCard
+                  plan={p}
+                  where={planWhere(p, placesById)}
+                  membersById={membersById}
+                  meId={userId}
+                  showRsvp
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section aria-labelledby="best-heading" className="space-y-2.5">
         <h2
           id="best-heading"
@@ -142,40 +176,6 @@ export default async function HomePage() {
                 </li>
               );
             })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="up-heading" className="space-y-2.5">
-        <h2
-          id="up-heading"
-          className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
-        >
-          Coming up
-        </h2>
-        {upcoming.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface p-5 text-center">
-            <p className="font-display text-xl">Nothing planned yet</p>
-            <Link
-              href="/plans/new"
-              className="mt-3 inline-flex h-11 items-center rounded-full bg-cypress px-5 text-sm font-semibold text-white no-underline"
-            >
-              New plan
-            </Link>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {upcoming.map((p) => (
-              <li key={p.id}>
-                <PlanCard
-                  plan={p}
-                  where={planWhere(p, placesById)}
-                  membersById={membersById}
-                  meId={userId}
-                  showRsvp
-                />
-              </li>
-            ))}
           </ul>
         )}
       </section>
