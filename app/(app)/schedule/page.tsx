@@ -43,10 +43,29 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   // Group is the default. /schedule?view=mine shows Mine.
   const view = first(sp.view) === "mine" ? "mine" : "group";
 
+  const heading = <ScheduleHeading view={view} />;
+
   return (
     <div className="space-y-6">
-      <header className="space-y-4">
-        <h1 className="page-title">Schedule</h1>
+      {view === "mine" ? (
+        <>
+          {heading}
+          <Mine userId={userId} share={profile.share_details} sp={sp} />
+        </>
+      ) : (
+        // On Group the heading sits on the calendar's title line, beside the week arrows.
+        <Group weekParam={first(sp.week)} meId={userId} heading={heading} />
+      )}
+    </div>
+  );
+}
+
+/** The page title and the Group / Mine switch (Group first). */
+function ScheduleHeading({ view }: { view: "mine" | "group" }) {
+  return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
+      <h1 className="page-title">Schedule</h1>
+      <div className="lg:w-56">
         <SegmentedLinks
           label="Schedule view"
           active={view}
@@ -55,13 +74,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
             { key: "mine", label: "Mine", href: "/schedule?view=mine" },
           ]}
         />
-      </header>
-
-      {view === "mine" ? (
-        <Mine userId={userId} share={profile.share_details} sp={sp} />
-      ) : (
-        <Group weekParam={first(sp.week)} meId={userId} />
-      )}
+      </div>
     </div>
   );
 }
@@ -213,7 +226,7 @@ async function ManualMode({
   );
 }
 
-async function Group({ weekParam, meId }: { weekParam?: string; meId: string }) {
+async function Group({ weekParam, meId, heading }: { weekParam?: string; meId: string; heading: React.ReactNode }) {
   const now = new Date();
   const thisWeek = weekStartKey(now);
   const week =
@@ -230,6 +243,7 @@ async function Group({ weekParam, meId }: { weekParam?: string; meId: string }) 
       data={serializeAvailability(data)}
       members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
       meId={meId}
+      heading={heading}
       plans={plans}
       weekStart={week}
       todayKey={todayKey(now)}

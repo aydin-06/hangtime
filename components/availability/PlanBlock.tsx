@@ -147,7 +147,7 @@ export function PlanBlock({
         {phone.status &&
           (pStatus.pill ? (
             <span className="mt-px">
-              <Pill color={c.solid} className="px-1 text-[8px]">
+              <Pill color={c.solid} className="px-[3px] text-[8px] tracking-tight">
                 {pStatus.text}
               </Pill>
             </span>
