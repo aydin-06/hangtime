@@ -1,17 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarPlus, Plus } from "lucide-react";
+import { GroupCalendar } from "@/components/availability/GroupCalendar";
 import { PlanCard } from "@/components/plans/PlanCard";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
-import { getMembers, getPlaces, getPlans, getTrips } from "@/lib/data";
+import { getCalendarPlans, getMembers, getPlaces, getPlans, getTrips } from "@/lib/data";
 import { planWhere, splitPlans } from "@/lib/plans";
+import { addDaysKey, ptToDate, todayKey, weekStartKey } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Plans" };
 
-export default async function PlansPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const EMPTY_AVAILABILITY = { members: [], busyBlocks: [], conflicts: [], skips: [], confirmedPlans: [] };
+
+export default async function PlansPage({ searchParams }: { searchParams: SearchParams }) {
   const { userId } = await requireMember("/plans");
-  const [plans, places, members, trips] = await Promise.all([getPlans(), getPlaces(), getMembers(), getTrips()]);
+  const sp = await searchParams;
+
+  // The "Confirmed plans" calendar opens on the current week; ?week=YYYY-MM-DD moves it.
+  const now = new Date();
+  const weekParam = Array.isArray(sp.week) ? sp.week[0] : sp.week;
+  const week = weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? weekStartKey(ptToDate(weekParam, 720)) : weekStartKey(now);
+  const from = ptToDate(week, 0);
+  const to = ptToDate(addDaysKey(week, 7), 0);
+
+  const [plans, places, members, trips, weekPlans] = await Promise.all([
+    getPlans(),
+    getPlaces(),
+    getMembers(),
+    getTrips(),
+    getCalendarPlans(from, to),
+  ]);
   const tripsById = new Map(trips.map((t) => [t.id, { name: t.name, slug: t.slug }]));
   const placesById = new Map(places.map((p) => [p.id, p]));
   const membersById = new Map(members.map((m) => [m.id, m]));
@@ -57,6 +77,25 @@ export default async function PlansPage() {
           ))}
         </ul>
       )}
+
+      <section aria-labelledby="confirmed-heading" className="space-y-3">
+        <GroupCalendar
+          variant="confirmedOnly"
+          data={EMPTY_AVAILABILITY}
+          members={[]}
+          meId={userId}
+          plans={weekPlans}
+          weekStart={week}
+          todayKey={todayKey(now)}
+          nowIso={now.toISOString()}
+          hrefs={{ weekPrefix: "/plans?week=", dayPrefix: "/plans", thisWeek: "/plans", today: "/plans" }}
+          heading={
+            <h2 id="confirmed-heading" className="font-display text-2xl leading-tight">
+              Confirmed plans
+            </h2>
+          }
+        />
+      </section>
 
       {past.length > 0 && (
         <details className="group rounded-2xl">

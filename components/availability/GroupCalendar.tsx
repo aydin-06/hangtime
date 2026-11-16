@@ -40,10 +40,11 @@ export function GroupCalendar({
   weekStart,
   todayKey,
   nowIso,
-  urlMode,
-  urlDay,
+  urlMode = null,
+  urlDay = null,
   hrefs,
   heading,
+  variant = "full",
 }: {
   data: SerializedAvailability;
   members: CalendarPerson[];
@@ -52,14 +53,21 @@ export function GroupCalendar({
   weekStart: string; // Monday, yyyy-MM-dd
   todayKey: string;
   nowIso: string;
-  urlMode: CalendarMode | null; // `mode` in the address, if any
-  urlDay: string | null; // `day` in the address, if any
+  urlMode?: CalendarMode | null; // `mode` in the address, if any
+  urlDay?: string | null; // `day` in the address, if any
   hrefs: CalendarHrefs;
   /** The page title and the Mine / Group switch, rendered by the page and placed on the title line. */
   heading: React.ReactNode;
+  /**
+   * "confirmedOnly" is the Plans page's week of confirmed plans: no free tiles, no proposed plans, no
+   * controls, no Week / Day switch, and plain day headers.
+   */
+  variant?: "full" | "confirmedOnly";
 }) {
+  const only = variant === "confirmedOnly";
   const [selected, setSelected] = useState<string[]>([]);
-  const [prefs, setPrefs] = useCalendarPrefs();
+  const [savedPrefs, setPrefs] = useCalendarPrefs();
+  const prefs = useMemo(() => (only ? { ...savedPrefs, free: false, confirmed: true, proposed: false } : savedPrefs), [only, savedPrefs]);
   const [picked, setPicked] = useState<FreeBlock | null>(null);
   // What the person chose on this page. It only counts while the address it was made on is still
   // current, so the week arrows and shared links always win after navigating.
@@ -72,7 +80,7 @@ export function GroupCalendar({
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, d) => addDaysKey(weekStart, d)), [weekStart]);
 
-  const mode: CalendarMode = live?.mode ?? urlMode ?? prefs.mode;
+  const mode: CalendarMode = only ? "week" : (live?.mode ?? urlMode ?? prefs.mode);
   const inWeek = (k: string | null | undefined): k is string => !!k && days.includes(k);
   const day = (inWeek(live?.day) ? live.day : null) ?? (inWeek(urlDay) ? urlDay : null) ?? (days.includes(todayKey) ? todayKey : weekStart);
 
@@ -87,13 +95,14 @@ export function GroupCalendar({
 
   // The same slots the old heatmap used, limited to the selected people, then merged into blocks.
   const blocks = useMemo(() => {
+    if (only) return []; // the Plans page's calendar draws no free time
     const slots = computeSlotAvailability(
       buildSlots(ptToDate(weekStart, 0), ptToDate(addDaysKey(weekStart, 7), 0), { includePast: true, now }),
       deserializeAvailability(data),
       ids,
     );
     return mergeFreeBlocks(slots, planIntervals(visiblePlans));
-  }, [data, weekStart, ids, now, visiblePlans]);
+  }, [data, weekStart, ids, now, visiblePlans, only]);
 
   const minFree = effectiveMinFree(prefs.minFree, ids.length);
   const hidden = everythingHidden(prefs);
@@ -138,7 +147,7 @@ export function GroupCalendar({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
         <div className="shrink-0">{heading}</div>
         <div className="flex items-center justify-between gap-3 lg:flex-1">
-          <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />
+          {only ? <span /> : <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />}
           <Nav
             label={mode === "day" ? fmtDateKey(day, "EEE, MMM d") : fmtWeekRange(weekStart)}
             prevHref={prevHref}
@@ -151,6 +160,8 @@ export function GroupCalendar({
         </div>
       </div>
 
+      {!only && (
+        <>
       {/* Controls: one quiet row. It scrolls sideways on phones. */}
       <div role="group" aria-label="Calendar controls" className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:overflow-visible lg:px-0">
         <span className="shrink-0 pr-1 text-[0.8125rem] font-semibold text-muted-foreground">Show</span>
@@ -163,6 +174,8 @@ export function GroupCalendar({
           <PeopleFilter members={members} selected={selected} onToggle={toggle} onClear={() => setSelected([])} />
         </span>
       </div>
+        </>
+      )}
 
       {hidden ? (
         <div className="flex min-h-48 items-center justify-center rounded-[10px] bg-sand px-4 text-center text-sm text-muted-foreground">
@@ -171,14 +184,22 @@ export function GroupCalendar({
       ) : mode === "day" ? (
         <CalendarDayView data={viewData} days={days} day={day} todayKey={todayKey} onSelectDay={showDay} />
       ) : (
-        <CalendarWeekView data={viewData} days={days} todayKey={todayKey} dayHrefPrefix={hrefs.dayPrefix} onOpenDay={showDay} />
+        <CalendarWeekView
+          data={viewData}
+          days={days}
+          todayKey={todayKey}
+          dayHrefPrefix={hrefs.dayPrefix}
+          onOpenDay={showDay}
+          plainHeaders={only}
+          emptyMessage={only && pieces.length === 0 ? "No confirmed plans this week." : undefined}
+        />
       )}
 
-      {!hidden && mode === "week" && prefs.free && blocks.length === 0 && pieces.length === 0 && (
+      {!only && !hidden && mode === "week" && prefs.free && blocks.length === 0 && pieces.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">Nobody has shared free time this week.</p>
       )}
 
-      <FreeBlockSheet block={picked} total={ids.length} people={people} now={now} onClose={() => setPicked(null)} />
+      {!only && <FreeBlockSheet block={picked} total={ids.length} people={people} now={now} onClose={() => setPicked(null)} />}
     </div>
   );
 }

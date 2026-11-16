@@ -52,12 +52,18 @@ export function CalendarWeekView({
   todayKey,
   dayHrefPrefix,
   onOpenDay,
+  plainHeaders = false,
+  emptyMessage,
 }: {
   data: CalendarViewData;
   days: string[];
   todayKey: string;
   dayHrefPrefix: string;
   onOpenDay: (dateKey: string) => void;
+  /** Day headers are plain text (no link to a day view). */
+  plainHeaders?: boolean;
+  /** A centred line over the empty columns. */
+  emptyMessage?: string;
 }) {
   const { blocks, showFree, pieces, planById, people, total, minFree, meId, now, picked, onPick } = data;
   const nameOf = (id: string) => people.get(id)?.name ?? "";
@@ -68,7 +74,19 @@ export function CalendarWeekView({
     <div className="[--cascade:22%] [--pph:32px] lg:[--cascade:26%] lg:[--pph:40px]">
       <div className={cn(columns, "pb-1.5 text-center text-xs font-semibold text-muted-foreground")}>
         <span aria-hidden />
-        {days.map((k, i) => (
+        {days.map((k, i) =>
+          plainHeaders ? (
+            <span
+              key={k}
+              className={cn(
+                "flex min-h-9 items-center justify-center px-0.5 text-[0.75rem] lg:text-[0.8125rem]",
+                k === todayKey ? "text-terracotta-deep" : "text-muted-foreground",
+              )}
+            >
+              <span>{DAY_NAMES[i]}</span>
+              <span className="ml-1 font-bold">{k.slice(8).replace(/^0/, "")}</span>
+            </span>
+          ) : (
           <Link
             key={k}
             href={`${dayHrefPrefix}${k}`}
@@ -88,10 +106,11 @@ export function CalendarWeekView({
             <span>{DAY_NAMES[i]}</span>
             <span className="ml-1 font-bold">{k.slice(8).replace(/^0/, "")}</span>
           </Link>
-        ))}
+          ),
+        )}
       </div>
 
-      <div className={columns}>
+      <div className={cn(columns, "relative")}>
         {/* hour labels */}
         <div aria-hidden className="relative" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
           {HOURS.map((h, i) => (
@@ -174,6 +193,11 @@ export function CalendarWeekView({
               })}
           </div>
         ))}
+        {emptyMessage && (
+          <p className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center text-sm font-medium text-muted-foreground">
+            {emptyMessage}
+          </p>
+        )}
       </div>
     </div>
   );
