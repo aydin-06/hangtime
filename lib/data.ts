@@ -10,6 +10,7 @@ import type {
 } from "@/lib/availability";
 import { clipToDay, earlyTail, ownedManual, type ImportedInterval, type ManualInterval, type WeekDayData } from "@/lib/manual-week";
 import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
+import { countdownLabel, tripRange, tripStatus, type TripLike } from "@/lib/trips";
 import type {
   BusyBlockRow,
   CalendarImport,
@@ -307,4 +308,53 @@ export async function getWeekEdits(
       skips: skipRows.filter((s) => s.day === dateKey).map((s) => ({ start: s.start_min, end: s.end_min })),
     };
   });
+}
+
+export type TripRow = TripLike & {
+  id: string;
+  slug: string;
+  name: string;
+  destination: string | null;
+  summary: string | null;
+};
+
+export type TripMenuItem = { slug: string; name: string; range: string; countdown: string };
+export type TripsMenuData = { upcoming: TripMenuItem[]; past: TripMenuItem[]; pending: number };
+
+export const getTrips = cache(async (): Promise<TripRow[]> => {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase
+    .from("trips")
+    .select("id, slug, name, destination, summary, start_date, end_date, timezone, archived_at")
+    .order("start_date", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as TripRow[];
+});
+
+/** Everything the Trips menu shows. Pending-review count is only fetched for trip planners. */
+export async function getTripsMenu(isPlanner: boolean): Promise<TripsMenuData> {
+  const { supabase } = await getSession();
+  const now = new Date();
+  const trips = await getTrips();
+  const item = (t: TripRow): TripMenuItem => ({
+    slug: t.slug,
+    name: t.name,
+    range: tripRange(t),
+    countdown: countdownLabel(t, now),
+  });
+  const upcoming = trips.filter((t) => tripStatus(t, now) !== "past").map(item);
+  const past = trips
+    .filter((t) => tripStatus(t, now) === "past")
+    .sort((a, b) => b.end_date.localeCompare(a.end_date))
+    .map(item);
+
+  let pending = 0;
+  if (isPlanner) {
+    const { count } = await supabase
+      .from("trip_change_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+    pending = count ?? 0;
+  }
+  return { upcoming, past, pending };
 }

@@ -22,3 +22,15 @@ export async function removeMember(target: string) {
     revalidatePath("/", "layout");
   });
 }
+
+/** Admin only: make a member a trip planner (or take it away). Admins are always planners. */
+export async function setTripPlanner(target: string, value: boolean) {
+  return memberAction(async ({ supabase }) => {
+    const { error } = await supabase.rpc("set_trip_planner", {
+      target: z.uuid().parse(target),
+      value: z.boolean().parse(value),
+    });
+    if (error) throw error;
+    revalidatePath("/", "layout");
+  });
+}

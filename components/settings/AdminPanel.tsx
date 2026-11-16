@@ -15,10 +15,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
-import { removeMember, rotateInviteCode } from "@/lib/actions/admin";
+import { removeMember, rotateInviteCode, setTripPlanner } from "@/lib/actions/admin";
 
-type MemberRow = { id: string; name: string; color: string; isAdmin: boolean };
+type MemberRow = { id: string; name: string; color: string; isAdmin: boolean; isTripPlanner: boolean };
 
 export function AdminPanel({
   initialCode,
@@ -54,6 +55,18 @@ export function AdminPanel({
       if (!res.ok) return void toast.error(res.error);
       setCode(res.data);
       toast.success("New invite code created");
+    });
+  }
+
+  function togglePlanner(m: MemberRow, value: boolean) {
+    const prev = list;
+    setList((l) => l.map((x) => (x.id === m.id ? { ...x, isTripPlanner: value } : x)));
+    startTransition(async () => {
+      const res = await setTripPlanner(m.id, value);
+      if (!res.ok) {
+        setList(prev);
+        toast.error(res.error);
+      }
     });
   }
 
@@ -95,16 +108,28 @@ export function AdminPanel({
           Share this once with each friend. Rotating it stops the old code from working; existing
           members stay.
         </p>
+        <p className="text-sm text-muted-foreground">
+          Trip planners can create trips and approve edits to trip details. Admins are always trip planners.
+        </p>
       </div>
 
       <div className="space-y-2">
         <p className="text-sm font-medium">Members ({list.length})</p>
         <ul className="divide-y divide-line">
           {list.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
+            <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
               <MemberAvatar name={m.name} color={m.color} size={36} />
-              <span className="flex-1 font-medium">{m.name}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
               {m.isAdmin && <Badge variant="secondary">Admin</Badge>}
+              <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
+                Trip planner
+                <Switch
+                  aria-label={`${m.name} is a trip planner`}
+                  checked={m.isAdmin || m.isTripPlanner}
+                  disabled={m.isAdmin || pending}
+                  onCheckedChange={(v) => togglePlanner(m, v)}
+                />
+              </label>
               {m.id !== meId && (
                 <Button
                   type="button"

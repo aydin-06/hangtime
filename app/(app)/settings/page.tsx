@@ -35,6 +35,7 @@ export default async function SettingsPage() {
             name: m.display_name,
             color: m.color,
             isAdmin: m.is_admin,
+            isTripPlanner: m.is_trip_planner,
           }))}
         />
       )}

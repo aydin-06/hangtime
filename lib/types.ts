@@ -4,6 +4,7 @@ export type Profile = {
   color: string;
   share_details: boolean;
   is_admin: boolean;
+  is_trip_planner: boolean;
   created_at: string;
 };
 
