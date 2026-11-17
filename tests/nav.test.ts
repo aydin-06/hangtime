@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTarget, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
+import { closeTarget, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, nextHistory, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
 
 describe("path matching", () => {
   it("does not let /schedule match /scheduler", () => {
@@ -54,5 +54,12 @@ describe("close X history", () => {
   it("is unchanged by a re-render on the same path, and by a reload", () => {
     const a = nextHistory({ current: "/trips", previous: null }, "/settings");
     expect(nextHistory(a, "/settings")).toEqual(a);
+  });
+});
+
+describe("Ask pill in the phone bottom bar", () => {
+  it("is part of the bottom bar on the Overview only", () => {
+    expect(showsAskBar("/scheduler")).toBe(true);
+    for (const p of ["/", "/ask", "/plans", "/schedule", "/trips", "/scheduler/x"]) expect(showsAskBar(p)).toBe(false);
   });
 });

@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { BookOpen, Calendar, ChevronDown, Home, Mountain } from "lucide-react";
 import { AccountButton } from "./AccountButton";
 import { SchedulerTabs } from "./SchedulerTabs";
-import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
+import { AskInput } from "@/components/home/AskInput";
+import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
 import { SCHEDULER_NAME } from "@/lib/names";
 import type { TripsMenuData } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function AppShell({
   const fullBleed = pathname === "/map";
   const bannerPage = isBannerPage(pathname);
   const showTabs = showSchedulerTabs(pathname);
+  const askBar = showsAskBar(pathname);
   const showSchedInSidebar = sidebarSched ?? onScheduler;
   const pending = isTripPlanner ? trips.pending : 0;
 
@@ -186,44 +188,53 @@ export function AppShell({
               "h-[calc(100dvh-4rem-4.5rem-5.75rem)] lg:h-[calc(100dvh-4rem)]"
             : "mx-auto w-full max-w-5xl px-5 pb-32 pt-2 lg:px-8 lg:pb-12 lg:pt-4",
           bannerPage && "max-lg:pt-0",
+          askBar && "max-lg:pb-44", // room for the Ask pill above the bottom bar
         )}
       >
         {children}
       </main>
 
-      {/* Phone tab bar: Home, Scheduler, Trips, Scrapbook. All plain links. */}
-      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden">
-        <ul className="mx-auto flex max-w-xl px-2 pb-3 pt-2">
-          <li className="flex-1">
-            <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={tabClass(onHome)}>
-              <Home className="size-[22px]" aria-hidden /> Home
-            </Link>
-          </li>
-          <li className="flex-1">
-            <Link href="/scheduler" aria-current={pathname === "/scheduler" ? "page" : undefined} className={tabClass(onScheduler)}>
-              <Calendar className="size-[22px]" aria-hidden /> {SCHEDULER_NAME}
-            </Link>
-          </li>
-          <li className="flex-1">
-            <Link href="/trips" aria-current={pathname === "/trips" ? "page" : undefined} className={cn(tabClass(onTrips), "relative")}>
-              <Mountain className="size-[22px]" aria-hidden /> Trips
-              {pending > 0 && (
-                <span
-                  aria-label={`${pending} edits to review`}
-                  className="absolute right-[22%] top-0 min-w-4 rounded-full bg-terracotta-deep px-1 text-center text-[0.625rem] font-semibold leading-4 text-white"
-                >
-                  {pending}
-                </span>
-              )}
-            </Link>
-          </li>
-          <li className="flex-1">
-            <Link href="/scrapbook" aria-current={pathname === "/scrapbook" ? "page" : undefined} className={tabClass(onScrapbook)}>
-              <BookOpen className="size-[22px]" aria-hidden /> Scrapbook
-            </Link>
-          </li>
-        </ul>
-      </nav>
+      {/* Phone bottom bar: on the Overview the Ask pill sits right above the tabs, in the same fixed box. */}
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden">
+        {askBar && (
+          <div className="mx-auto max-w-xl px-4 pt-2">
+            <AskInput appName={appName} />
+          </div>
+        )}
+        {/* Phone tab bar: Home, Scheduler, Trips, Scrapbook. All plain links. */}
+        <nav aria-label="Main">
+          <ul className="mx-auto flex max-w-xl px-2 pb-3 pt-2">
+            <li className="flex-1">
+              <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={tabClass(onHome)}>
+                <Home className="size-[22px]" aria-hidden /> Home
+              </Link>
+            </li>
+            <li className="flex-1">
+              <Link href="/scheduler" aria-current={pathname === "/scheduler" ? "page" : undefined} className={tabClass(onScheduler)}>
+                <Calendar className="size-[22px]" aria-hidden /> {SCHEDULER_NAME}
+              </Link>
+            </li>
+            <li className="flex-1">
+              <Link href="/trips" aria-current={pathname === "/trips" ? "page" : undefined} className={cn(tabClass(onTrips), "relative")}>
+                <Mountain className="size-[22px]" aria-hidden /> Trips
+                {pending > 0 && (
+                  <span
+                    aria-label={`${pending} edits to review`}
+                    className="absolute right-[22%] top-0 min-w-4 rounded-full bg-terracotta-deep px-1 text-center text-[0.625rem] font-semibold leading-4 text-white"
+                  >
+                    {pending}
+                  </span>
+                )}
+              </Link>
+            </li>
+            <li className="flex-1">
+              <Link href="/scrapbook" aria-current={pathname === "/scrapbook" ? "page" : undefined} className={tabClass(onScrapbook)}>
+                <BookOpen className="size-[22px]" aria-hidden /> Scrapbook
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
   );
 }
