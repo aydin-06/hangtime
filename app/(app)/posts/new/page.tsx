@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PostForm, type PostFormInitial } from "@/components/posts/PostForm";
 import { requireMember } from "@/lib/auth";
 import { getMembers, getPlace, getPlaces, getPlan, getTrips } from "@/lib/data";
+import { tripsForPicker } from "@/lib/trips";
 import { ptDateKey, todayKey } from "@/lib/time";
 
 // Claude calls can take a while
@@ -17,7 +18,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
   const { userId } = await requireMember("/posts/new");
   const sp = await searchParams;
   const today = todayKey();
-  const [members, places] = await Promise.all([getMembers(), getPlaces()]);
+  const [members, places, allTrips] = await Promise.all([getMembers(), getPlaces(), getTrips()]);
 
   let initial: PostFormInitial = {
     title: "",
@@ -26,6 +27,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
     locationText: "",
     placeId: null,
     planId: null,
+    tripId: null,
     people: [userId],
   };
 
@@ -51,13 +53,14 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
   // "Post about this trip" from a past trip: the trip's name and end date.
   const tripSlug = first(sp.trip);
   if (tripSlug) {
-    const trip = (await getTrips()).find((t) => t.slug === tripSlug);
+    const trip = allTrips.find((t) => t.slug === tripSlug);
     if (trip) {
       initial = {
         ...initial,
         title: trip.name,
         happenedOn: trip.end_date > today ? today : trip.end_date,
         locationText: trip.destination ?? "",
+        tripId: trip.id, // the Trip select starts on this trip
       };
     }
   }
@@ -71,6 +74,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
         places={places.map((p) => ({ id: p.id, name: p.name }))}
         members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
         today={today}
+        trips={tripsForPicker(allTrips).map((t) => ({ id: t.id, name: t.name }))}
       />
     </div>
   );

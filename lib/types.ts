@@ -144,6 +144,7 @@ export type Post = {
   location_text: string | null;
   place_id: string | null;
   plan_id: string | null;
+  trip_id: string | null; // set when the post is about a trip
   hidden: boolean;
   created_by: string;
   created_at: string;

@@ -19,6 +19,7 @@ const postSchema = z.object({
   locationText: z.string().trim().max(80).nullable().optional(),
   placeId: z.uuid().nullable().optional(),
   planId: z.uuid().nullable().optional(),
+  tripId: z.uuid().nullable().optional(),
   people: z.array(z.uuid()).max(60),
 });
 export type PostInput = z.input<typeof postSchema>;
@@ -31,6 +32,7 @@ function row(p: z.output<typeof postSchema>) {
     location_text: p.locationText ? p.locationText : null,
     place_id: p.placeId ?? null,
     plan_id: p.planId ?? null,
+    trip_id: p.tripId ?? null,
   };
 }
 

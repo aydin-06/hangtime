@@ -72,6 +72,7 @@ export type PostFormInitial = {
   locationText: string;
   placeId: string | null;
   planId: string | null;
+  tripId: string | null;
   people: string[];
 };
 
@@ -85,6 +86,7 @@ export function PostForm({
   members,
   existingMedia = [],
   today,
+  trips = [],
 }: {
   mode: "create" | "edit";
   postId?: string;
@@ -93,6 +95,8 @@ export function PostForm({
   members: Member[];
   existingMedia?: { id: string; kind: "image" | "video"; thumbUrl: string | null }[];
   today: string;
+  /** Every trip, in the order the select should list them (past ones first). */
+  trips?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [postId, setPostId] = useState<string | undefined>(initialPostId);
@@ -101,6 +105,7 @@ export function PostForm({
   const [date, setDate] = useState(initial.happenedOn);
   const [placeId, setPlaceId] = useState<string | null>(initial.placeId);
   const [locationText, setLocationText] = useState(initial.locationText);
+  const [tripId, setTripId] = useState<string | null>(initial.tripId);
   const [people, setPeople] = useState<string[]>(initial.people);
   const [items, setItems] = useState<Item[]>(
     existingMedia.map((m) => ({ key: m.id, source: "existing", id: m.id, kind: m.kind, thumbUrl: m.thumbUrl })),
@@ -214,6 +219,7 @@ export function PostForm({
         locationText: locationText.trim() || null,
         placeId,
         planId: initial.planId,
+        tripId,
         people,
       };
 
@@ -345,6 +351,24 @@ export function PostForm({
           </select>
         </div>
       </div>
+      {trips.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="post-trip">Trip (optional)</Label>
+          <select
+            id="post-trip"
+            value={tripId ?? ""}
+            onChange={(e) => setTripId(e.target.value || null)}
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <option value="">Not about a trip</option>
+            {trips.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {!placeId && (
         <div className="space-y-2">
           <Label htmlFor="post-location" className="sr-only">

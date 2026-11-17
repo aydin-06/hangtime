@@ -375,6 +375,7 @@ export type TripRow = TripLike & {
   name: string;
   destination: string | null;
   summary: string | null;
+  cover_path: string | null;
 };
 
 export type TripMenuItem = { slug: string; name: string; range: string; countdown: string };
@@ -384,7 +385,7 @@ export const getTrips = cache(async (): Promise<TripRow[]> => {
   const { supabase } = await getSession();
   const { data, error } = await supabase
     .from("trips")
-    .select("id, slug, name, destination, summary, start_date, end_date, timezone, archived_at")
+    .select("id, slug, name, destination, summary, cover_path, start_date, end_date, timezone, archived_at")
     .order("start_date", { ascending: true });
   if (error) throw error;
   return (data ?? []) as TripRow[];
