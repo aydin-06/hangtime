@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,16 +15,20 @@ const UNAVAILABLE = "Search is unavailable right now. Place the pin by hand.";
  * (never while typing), through /api/geocode. Choosing a result hands it to the parent, which recentres
  * the map on it; the person can still pan to adjust before using the spot.
  */
-export function PlaceSearch({ onChoose }: { onChoose: (r: GeocodeResult) => void }) {
-  const [query, setQuery] = useState("");
+export function PlaceSearch({ onChoose, initialQuery }: { onChoose: (r: GeocodeResult) => void; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery ?? "");
   const [status, setStatus] = useState<Status>("idle");
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [message, setMessage] = useState("");
   const abort = useRef<AbortController | null>(null);
 
-  async function search(e: React.FormEvent) {
+  function search(e: React.FormEvent) {
     e.preventDefault();
-    const q = query.replace(/\s+/g, " ").trim();
+    void run(query);
+  }
+
+  async function run(text: string) {
+    const q = text.replace(/\s+/g, " ").trim();
     if (q.length < MIN_QUERY) {
       setStatus("error");
       setMessage(`Type at least ${MIN_QUERY} characters to search.`);
@@ -50,6 +54,16 @@ export function PlaceSearch({ onChoose }: { onChoose: (r: GeocodeResult) => void
       setStatus("error");
     }
   }
+
+  // With an initial query (the "Add to map" flow), the search has already run when the map opens: once.
+  const ran = useRef(false);
+  useEffect(() => {
+    if (ran.current || !initialQuery || initialQuery.trim().length < MIN_QUERY) return;
+    ran.current = true;
+    void run(initialQuery);
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function choose(r: GeocodeResult) {
     setStatus("idle");

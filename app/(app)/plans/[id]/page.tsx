@@ -12,6 +12,7 @@ import { requireMember } from "@/lib/auth";
 import { planColor } from "@/lib/colors";
 import {
   getAvailabilityData,
+  getGroup,
   getHomes,
   getMembers,
   getPlace,
@@ -47,7 +48,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const plan = await getPlan(id);
   if (!plan) notFound();
 
-  const [members, homes, allTrips] = await Promise.all([getMembers(), getHomes(), getTrips()]);
+  const [members, homes, allTrips, mapGroup] = await Promise.all([getMembers(), getHomes(), getTrips(), getGroup()]);
   const trip = plan.trip_id ? (allTrips.find((t) => t.id === plan.trip_id) ?? null) : null;
   const place = plan.place_id ? await getPlace(plan.place_id) : null;
   // A plan held at a member's home shows that pin's CURRENT position. If they have since removed
@@ -238,6 +239,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
             meId={userId}
             trips={tripChoices}
+            map={{ center: { lat: mapGroup.center_lat, lng: mapGroup.center_lng }, zoom: mapGroup.default_zoom }}
           />
         )}
       </div>

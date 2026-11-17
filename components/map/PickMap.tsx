@@ -22,6 +22,7 @@ export default function PickMap({
   initial,
   hint,
   homeMarker,
+  searchText,
   onConfirm,
   onCancel,
 }: {
@@ -31,6 +32,8 @@ export default function PickMap({
   hint: string;
   /** When setting your own home: draw your current pin (photo or initial) at `initial` while you reposition. */
   homeMarker?: { name: string; color: string; photoUrl?: string | null };
+  /** Run the place search once for this text when the map opens (the "Add to map" flow). */
+  searchText?: string;
   onConfirm: (pos: { lat: number; lng: number }) => void;
   onCancel: () => void;
 }) {
@@ -64,7 +67,7 @@ export default function PickMap({
       <CenterCrosshair />
       {/* Search sits at the top, leaving room at the right for the zoom buttons (they would be hidden behind the action bar at the bottom). */}
       <div className="absolute left-3 right-14 top-3 z-10">
-        <PlaceSearch onChoose={(r) => map?.setView([r.lat, r.lng], 17)} />
+        <PlaceSearch initialQuery={searchText} onChoose={(r) => map?.setView([r.lat, r.lng], 17)} />
       </div>
       <PickBar
         hint={hint}
