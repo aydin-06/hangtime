@@ -2,72 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Calendar, ChevronDown, Home, Lightbulb, Mountain, User } from "lucide-react";
-import { MemberAvatar } from "./MemberAvatar";
-import { TripsList } from "./TripsMenu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { useEffect, useState } from "react";
+import { BookOpen, Calendar, ChevronDown, Home, Mountain } from "lucide-react";
+import { AccountButton } from "./AccountButton";
+import { SchedulerTabs } from "./SchedulerTabs";
+import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
 import { SCHEDULER_NAME } from "@/lib/names";
 import type { TripsMenuData } from "@/lib/data";
 import { cn } from "@/lib/utils";
-
-const SCHEDULER_LINKS = [
-  { href: "/scheduler", label: "Overview" },
-  { href: "/plans", label: "Plans" },
-  { href: "/schedule", label: "Schedule" },
-  { href: "/map", label: "Map" },
-  { href: "/ask", label: "Ask" },
-] as const;
-
-/** Exact match or a sub-path. Plain startsWith would make "/schedule" match "/scheduler". */
-const within = (pathname: string, base: string) =>
-  pathname === base || pathname.startsWith(`${base}/`);
-
-const isSchedulerPath = (p: string) => SCHEDULER_LINKS.some((l) => within(p, l.href));
-const isHomePath = (p: string) => p === "/" || within(p, "/posts") || within(p, "/wall");
-
-/** The Scheduler's links, shared by the desktop dropdown and the phone sheet. */
-function SchedulerLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  return (
-    <ul className="flex flex-col gap-0.5">
-      {SCHEDULER_LINKS.map((l) => {
-        const active = within(pathname, l.href);
-        return (
-          <li key={l.href}>
-            <Link
-              href={l.href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex min-h-11 items-center rounded-xl px-3 text-[0.9375rem] font-semibold transition-colors duration-150 lg:rounded-full lg:px-4 lg:text-sm lg:font-medium",
-                active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
-              )}
-            >
-              {l.label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** A small terracotta dot for admins when suggestions are waiting. */
-function NewDot({ count, className }: { count: number; className?: string }) {
-  return (
-    <span
-      role="img"
-      aria-label={`${count} new ${count === 1 ? "suggestion" : "suggestions"}`}
-      className={cn("size-2.5 rounded-full bg-terracotta-deep ring-2 ring-surface", className)}
-    />
-  );
-}
 
 export function AppShell({
   appName,
@@ -80,38 +22,49 @@ export function AppShell({
   appName: string;
   me: { name: string; color: string; avatarUrl?: string | null };
   isTripPlanner: boolean;
-  /** Admins only: how many suggestions are still New. Shows a terracotta dot on "You". */
+  /** Admins only: how many suggestions are still New. Shows a terracotta dot on the avatar. */
   newSuggestions?: number;
   trips: TripsMenuData;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [tripsOpen, setTripsOpen] = useState(false); // phone bottom sheet
-  const [sidebarTrips, setSidebarTrips] = useState<boolean | null>(null); // desktop, null = automatic
-  const [schedOpen, setSchedOpen] = useState(false); // phone bottom sheet
   const [sidebarSched, setSidebarSched] = useState<boolean | null>(null); // desktop, null = automatic
+
+  // Remember the last in-app page for this tab only, so the account page's close X knows where to go.
+  useEffect(() => {
+    try {
+      const next = nextHistory(
+        { current: sessionStorage.getItem(KEY_CURRENT), previous: sessionStorage.getItem(KEY_PREVIOUS) },
+        pathname,
+      );
+      sessionStorage.setItem(KEY_CURRENT, next.current);
+      if (next.previous) sessionStorage.setItem(KEY_PREVIOUS, next.previous);
+    } catch {
+      /* storage unavailable: the X simply goes Home */
+    }
+  }, [pathname]);
 
   const onScheduler = isSchedulerPath(pathname);
   const onTrips = within(pathname, "/trips");
-  const onYou = within(pathname, "/settings");
-  const onSuggestions = within(pathname, "/suggestions");
+  const onScrapbook = within(pathname, "/scrapbook");
   const onHome = isHomePath(pathname);
+  const account = isAccountPath(pathname);
   const fullBleed = pathname === "/map";
-  // Plan detail leads with a map banner, so it has no header bar or sub-nav of its own on phones.
-  const bannerPage = /^\/plans\/[^/]+$/.test(pathname) && pathname !== "/plans/new";
-  const showTripsInSidebar = sidebarTrips ?? onTrips;
+  const bannerPage = isBannerPage(pathname);
+  const showTabs = showSchedulerTabs(pathname);
   const showSchedInSidebar = sidebarSched ?? onScheduler;
+  const pending = isTripPlanner ? trips.pending : 0;
 
   const itemClass = (active: boolean) =>
     cn(
-      "flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-[0.95rem] font-semibold transition-colors duration-150",
-      active ? "bg-cypress text-white" : "text-ink hover:bg-sand",
+      "flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-[0.95rem] font-semibold no-underline transition-colors duration-150",
+      active ? "bg-cypress text-white hover:text-white" : "text-ink hover:bg-sand hover:text-ink",
     );
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-h-11 w-full flex-col items-center justify-center gap-1 text-[0.6875rem] transition-colors duration-150",
-      active ? "font-semibold text-cypress" : "font-medium text-muted-foreground",
+      "flex min-h-11 w-full flex-col items-center justify-center gap-1 text-[0.6875rem] no-underline transition-colors duration-150",
+      active ? "font-semibold text-cypress hover:text-cypress" : "font-medium text-muted-foreground hover:text-muted-foreground",
     );
 
   return (
@@ -126,61 +79,90 @@ export function AppShell({
             <Home className="size-5" aria-hidden /> Home
           </Link>
 
-          <button
-            type="button"
-            aria-expanded={showSchedInSidebar}
-            aria-controls="sidebar-scheduler"
-            onClick={() => setSidebarSched(!showSchedInSidebar)}
-            className={itemClass(onScheduler)}
-          >
-            <Calendar className="size-5" aria-hidden /> {SCHEDULER_NAME}
-            <ChevronDown
-              className={cn("ml-auto size-4 transition-transform duration-150", showSchedInSidebar && "rotate-180")}
-              aria-hidden
-            />
-          </button>
+          {/* Scheduler: the label goes to the Overview; the chevron expands or collapses its sections. */}
+          <div className="relative">
+            <Link
+              href="/scheduler"
+              aria-current={pathname === "/scheduler" ? "page" : undefined}
+              className={cn(itemClass(onScheduler), "pr-12")}
+            >
+              <Calendar className="size-5" aria-hidden /> {SCHEDULER_NAME}
+            </Link>
+            <button
+              type="button"
+              aria-expanded={showSchedInSidebar}
+              aria-controls="sidebar-scheduler"
+              aria-label={`${showSchedInSidebar ? "Collapse" : "Expand"} ${SCHEDULER_NAME} sections`}
+              onClick={() => setSidebarSched(!showSchedInSidebar)}
+              className={cn(
+                "absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-150",
+                onScheduler ? "text-white hover:bg-white/15" : "text-ink hover:bg-sand",
+              )}
+            >
+              <ChevronDown className={cn("size-4 transition-transform duration-150", showSchedInSidebar && "rotate-180")} aria-hidden />
+            </button>
+          </div>
           {showSchedInSidebar && (
-            <div id="sidebar-scheduler" className="ml-6 border-l border-line pl-3">
-              <SchedulerLinks pathname={pathname} />
-            </div>
+            <ul id="sidebar-scheduler" className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
+              {SCHEDULER_LINKS.map((l) => {
+                const active = within(pathname, l.href);
+                return (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center rounded-full px-4 text-sm font-medium no-underline transition-colors duration-150",
+                        active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
+                      )}
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
-          <button
-            type="button"
-            aria-expanded={showTripsInSidebar}
-            aria-controls="sidebar-trips"
-            onClick={() => setSidebarTrips(!showTripsInSidebar)}
-            className={itemClass(onTrips)}
-          >
+          {/* Trips: the label goes to the Trips page; on trip pages the upcoming trips are listed beneath. */}
+          <Link href="/trips" aria-current={pathname === "/trips" ? "page" : undefined} className={itemClass(onTrips)}>
             <Mountain className="size-5" aria-hidden /> Trips
-            {trips.pending > 0 && isTripPlanner && (
-              <span className="ml-auto rounded-full bg-terracotta-deep px-2 text-xs text-white" aria-label={`${trips.pending} edits to review`}>
-                {trips.pending}
+            {pending > 0 && (
+              <span className="ml-auto rounded-full bg-terracotta-deep px-2 text-xs text-white" aria-label={`${pending} edits to review`}>
+                {pending}
               </span>
             )}
-            <ChevronDown
-              className={cn("ml-auto size-4 transition-transform duration-150", showTripsInSidebar && "rotate-180", trips.pending > 0 && isTripPlanner && "ml-1")}
-              aria-hidden
-            />
-          </button>
-          {showTripsInSidebar && (
-            <div id="sidebar-trips" className="ml-6 border-l border-line pl-3">
-              <TripsList trips={trips} isTripPlanner={isTripPlanner} />
-            </div>
+          </Link>
+          {onTrips && trips.upcoming.length > 0 && (
+            <ul className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
+              {trips.upcoming.map((t) => {
+                const active = pathname === `/trips/${t.slug}`;
+                return (
+                  <li key={t.slug}>
+                    <Link
+                      href={`/trips/${t.slug}`}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center justify-between gap-2 rounded-full px-4 text-sm font-medium no-underline transition-colors duration-150",
+                        active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
+                      )}
+                    >
+                      <span className="truncate">{t.name}</span>
+                      <span className="shrink-0 text-xs">{t.countdown}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
-          <Link href="/suggestions" aria-current={onSuggestions ? "page" : undefined} className={itemClass(onSuggestions)}>
-            <Lightbulb className="size-5" aria-hidden /> Suggestions
-          </Link>
-
-          <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn(itemClass(onYou), "relative")}>
-            <User className="size-5" aria-hidden /> You
-            {newSuggestions > 0 && <NewDot count={newSuggestions} className="ml-1 self-center" />}
+          <Link href="/scrapbook" aria-current={pathname === "/scrapbook" ? "page" : undefined} className={itemClass(onScrapbook)}>
+            <BookOpen className="size-5" aria-hidden /> Scrapbook
           </Link>
         </nav>
       </aside>
 
-      {/* Header: wordmark left, avatar right */}
+      {/* Header: wordmark left, avatar (or the close X on the account pages) right */}
       <header
         className={cn(
           "z-20 items-center justify-between px-5 pb-2 pt-4 lg:justify-end lg:px-8",
@@ -191,20 +173,17 @@ export function AppShell({
         <Link href="/" className="font-display text-[1.375rem] text-cypress lg:hidden">
           {appName}
         </Link>
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="flex size-11 items-center justify-center rounded-full border-2 border-white shadow-[0_1px_2px_rgba(30,42,38,.12)] transition-transform duration-150 hover:scale-105"
-          style={{ background: me.color }}
-        >
-          <MemberAvatar name={me.name} color={me.color} size={40} src={me.avatarUrl} />
-        </Link>
+        <AccountButton account={account} me={me} newSuggestions={newSuggestions} />
       </header>
+
+      {/* Phones: the Scheduler title and its five tabs, on the five Scheduler pages only */}
+      {showTabs && <SchedulerTabs pathname={pathname} />}
 
       <main
         className={cn(
           fullBleed
-            ? "h-[calc(100dvh-4rem-4.5rem)] lg:h-[calc(100dvh-4rem)]"
+            ? // header 4rem + bottom bar 4.5rem + (phones) the Scheduler title and tabs, about 91 px
+              "h-[calc(100dvh-4rem-4.5rem-5.75rem)] lg:h-[calc(100dvh-4rem)]"
             : "mx-auto w-full max-w-5xl px-5 pb-32 pt-2 lg:px-8 lg:pb-12 lg:pt-4",
           bannerPage && "max-lg:pt-0",
         )}
@@ -212,11 +191,8 @@ export function AppShell({
         {children}
       </main>
 
-      {/* Phone tab bar */}
-      <nav
-        aria-label="Main"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden"
-      >
+      {/* Phone tab bar: Home, Scheduler, Trips, Scrapbook. All plain links. */}
+      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden">
         <ul className="mx-auto flex max-w-xl px-2 pb-3 pt-2">
           <li className="flex-1">
             <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={tabClass(onHome)}>
@@ -224,77 +200,30 @@ export function AppShell({
             </Link>
           </li>
           <li className="flex-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={schedOpen}
-              onClick={() => setSchedOpen(true)}
-              className={tabClass(onScheduler)}
-            >
+            <Link href="/scheduler" aria-current={pathname === "/scheduler" ? "page" : undefined} className={tabClass(onScheduler)}>
               <Calendar className="size-[22px]" aria-hidden /> {SCHEDULER_NAME}
-            </button>
-          </li>
-          <li className="flex-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={tripsOpen}
-              onClick={() => setTripsOpen(true)}
-              className={cn(tabClass(onTrips), "relative")}
-            >
-              <Mountain className="size-[22px]" aria-hidden /> Trips
-              {isTripPlanner && trips.pending > 0 && (
-                <span
-                  aria-label={`${trips.pending} edits to review`}
-                  className="absolute right-[22%] top-0 min-w-4 rounded-full bg-terracotta-deep px-1 text-center text-[0.625rem] font-semibold leading-4 text-white"
-                >
-                  {trips.pending}
-                </span>
-              )}
-            </button>
-          </li>
-          <li className="flex-1">
-            <Link href="/suggestions" aria-current={onSuggestions ? "page" : undefined} className={tabClass(onSuggestions)}>
-              <Lightbulb className="size-[22px]" aria-hidden /> Suggestions
             </Link>
           </li>
           <li className="flex-1">
-            <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn(tabClass(onYou), "relative")}>
-              <User className="size-[22px]" aria-hidden /> You
-              {newSuggestions > 0 && <NewDot count={newSuggestions} className="absolute right-[26%] top-0.5" />}
+            <Link href="/trips" aria-current={pathname === "/trips" ? "page" : undefined} className={cn(tabClass(onTrips), "relative")}>
+              <Mountain className="size-[22px]" aria-hidden /> Trips
+              {pending > 0 && (
+                <span
+                  aria-label={`${pending} edits to review`}
+                  className="absolute right-[22%] top-0 min-w-4 rounded-full bg-terracotta-deep px-1 text-center text-[0.625rem] font-semibold leading-4 text-white"
+                >
+                  {pending}
+                </span>
+              )}
+            </Link>
+          </li>
+          <li className="flex-1">
+            <Link href="/scrapbook" aria-current={pathname === "/scrapbook" ? "page" : undefined} className={tabClass(onScrapbook)}>
+              <BookOpen className="size-[22px]" aria-hidden /> Scrapbook
             </Link>
           </li>
         </ul>
       </nav>
-
-      {/* Scheduler menu on phones: a bottom sheet, like Trips */}
-      <Sheet open={schedOpen} onOpenChange={setSchedOpen}>
-        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:hidden">
-          <SheetHeader>
-            <SheetTitle className="text-2xl">{SCHEDULER_NAME}</SheetTitle>
-            <SheetDescription>Plans, schedules and the map.</SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-6">
-            <SchedulerLinks pathname={pathname} onNavigate={() => setSchedOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      {/* Trips menu on phones: a bottom sheet */}
-      <Sheet open={tripsOpen} onOpenChange={setTripsOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[80dvh] overflow-y-auto rounded-t-3xl border-line bg-surface lg:hidden"
-        >
-          <SheetHeader>
-            <SheetTitle className="text-2xl">Trips</SheetTitle>
-            <SheetDescription>Everyone is invited. Tap a trip for the plan.</SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-6">
-            <TripsList trips={trips} isTripPlanner={isTripPlanner} onNavigate={() => setTripsOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }

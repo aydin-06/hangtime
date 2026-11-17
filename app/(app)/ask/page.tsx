@@ -13,7 +13,7 @@ export default async function AskPage({ searchParams }: { searchParams: SearchPa
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
-      <h1 className="page-title">Ask</h1>
+      <h1 className="page-title max-lg:sr-only">Ask</h1>
       <Chat initialQuery={q} />
     </div>
   );
