@@ -38,6 +38,24 @@ export function curationAvailable(): boolean {
   return !!(e.apiKey && e.baseUrl && e.model);
 }
 
+/**
+ * Reading a calendar screenshot needs a model that accepts images. HOPSCOTCH_VISION_MODEL falls back to
+ * HOPSCOTCH_CURATION_MODEL, then HOPSCOTCH_MODEL. Which Hopscotch models take images is the owner's to
+ * confirm in the Hopscotch dashboard; a model that can't gets a "not set up" message, not a crash.
+ */
+export function visionEnv() {
+  return {
+    apiKey: process.env.HOPSCOTCH_API_KEY || "",
+    baseUrl: process.env.HOPSCOTCH_BASE_URL || "",
+    model: process.env.HOPSCOTCH_VISION_MODEL || process.env.HOPSCOTCH_CURATION_MODEL || process.env.HOPSCOTCH_MODEL || "",
+  };
+}
+
+export function visionAvailable(): boolean {
+  const e = visionEnv();
+  return !!(e.apiKey && e.baseUrl && e.model);
+}
+
 /** All required variables (public + chatbot) that are not set. */
 export function getMissingEnv(): string[] {
   return [...getMissingPublicEnv(), ...getMissingChatEnv()];
