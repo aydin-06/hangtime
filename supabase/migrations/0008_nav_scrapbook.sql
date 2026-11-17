@@ -94,7 +94,8 @@ create policy media_trip_upload on storage.objects
     and name ~ '^trips/[0-9a-f-]{36}/[^/]+$'
     and exists (
       select 1 from public.trips t
-      where t.id::text = (storage.foldername(name))[2]
+      -- objects.name, not name: inside this subquery a bare name means the trip's name column
+      where t.id::text = (storage.foldername(objects.name))[2]
     )
     and (
       select coalesce(sum((o.metadata ->> 'size')::bigint), 0)

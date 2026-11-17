@@ -147,3 +147,7 @@ alter table posts drop column if exists trip_id;
 ```
 
 Dropping `posts.trip_id` loses which trips posts were tagged to. If the app code from this pull request is already live, revert or roll back the deploy first.
+
+## Applied and verified (local agent, Nov 17, 2026)
+
+Applied to the live database and recorded as migration `20261117100000 nav_scrapbook`. Every verification above was run as real members inside a transaction that was rolled back. One bug was found and fixed: the `trips/` upload policy checked `storage.foldername(name)` inside a subquery on `trips`, where a bare `name` is the trip's own `name` column, so trip planners were refused. It now reads `objects.name` (as the post upload rule does), and the migration file is corrected. After the fix: members are refused uploads under `trips/`; admins and non-admin trip planners can upload `trips/<existing trip>/<file>`; nested paths and unknown trips are refused; another planner can delete a cover and a plain member cannot; avatar and post media rules are unchanged; `resolved` is accepted and an unknown status is refused; a post's author can set `trip_id` and another member cannot; `set_trip_cover` refuses a non-planner and a wrong path; `media_usage` returns a row to members.
