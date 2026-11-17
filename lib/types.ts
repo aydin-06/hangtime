@@ -144,6 +144,7 @@ export type Post = {
   location_text: string | null;
   place_id: string | null;
   plan_id: string | null;
+  trip_id: string | null; // set when the post is about a trip
   hidden: boolean;
   created_by: string;
   created_at: string;
@@ -226,7 +227,7 @@ export type TripChangeRequest = {
   review_note: string | null;
 };
 
-export type SuggestionStatus = "new" | "planned" | "done" | "declined";
+export type SuggestionStatus = "new" | "planned" | "done" | "resolved" | "declined";
 
 export type Suggestion = {
   id: string;

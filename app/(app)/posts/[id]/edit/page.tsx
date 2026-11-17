@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PostForm } from "@/components/posts/PostForm";
 import { requireMember } from "@/lib/auth";
-import { getMembers, getPlaces, getPost } from "@/lib/data";
+import { getMembers, getPlaces, getPost, getTrips } from "@/lib/data";
+import { tripsForPicker } from "@/lib/trips";
 import { signPaths } from "@/lib/signed-media";
 import { todayKey } from "@/lib/time";
 
@@ -18,7 +19,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   if (!post) notFound();
   if (post.created_by !== userId && !profile.is_admin) redirect(`/posts/${id}`);
 
-  const [members, places] = await Promise.all([getMembers(), getPlaces()]);
+  const [members, places, allTrips] = await Promise.all([getMembers(), getPlaces(), getTrips()]);
   const signed = await signPaths(post.media.map((m) => m.thumb_path ?? (m.kind === "image" ? m.storage_path : null)));
 
   return (
@@ -34,6 +35,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           locationText: post.location_text ?? "",
           placeId: post.place_id,
           planId: post.plan_id,
+          tripId: post.trip_id,
           people: post.people,
         }}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
@@ -44,6 +46,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           thumbUrl: signed[m.thumb_path ?? m.storage_path] ?? null,
         }))}
         today={todayKey()}
+        trips={tripsForPicker(allTrips).map((t) => ({ id: t.id, name: t.name }))}
       />
     </div>
   );

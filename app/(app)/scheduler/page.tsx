@@ -71,7 +71,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="page-title">{schedulerHeading(publicEnv.appName)}</h1>
+        <h1 className="page-title max-lg:sr-only">{schedulerHeading(publicEnv.appName)}</h1>
         <p className="text-sm font-medium text-muted-foreground">
           {formatInTimeZone(now, TZ, "EEEE, MMMM d")}
         </p>

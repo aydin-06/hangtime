@@ -65,3 +65,10 @@ export function tripDays(t: Pick<TripLike, "start_date" | "end_date">): string[]
     new Date(Date.parse(`${t.start_date}T00:00:00Z`) + i * DAY_MS).toISOString().slice(0, 10),
   );
 }
+
+/** The post form's Trip select: past trips first (most recent first), then upcoming ones soonest first. */
+export function tripsForPicker<T extends TripLike>(trips: T[], now = new Date()): T[] {
+  const past = trips.filter((t) => tripStatus(t, now) === "past").sort((a, b) => b.end_date.localeCompare(a.end_date));
+  const rest = trips.filter((t) => tripStatus(t, now) !== "past").sort((a, b) => a.start_date.localeCompare(b.start_date));
+  return [...past, ...rest];
+}

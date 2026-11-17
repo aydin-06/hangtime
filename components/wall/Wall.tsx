@@ -9,7 +9,16 @@ import { layoutWall, type LayoutInput } from "@/lib/wall/layout";
 import { WallPiece } from "./WallPiece";
 
 /** The collage itself: measures its own width, lays pieces out, and loads older ones on request. */
-export function Wall({ initial, hasMore: initialHasMore }: { initial: WallItem[]; hasMore: boolean }) {
+export function Wall({
+  initial,
+  hasMore: initialHasMore,
+  moreHref,
+}: {
+  initial: WallItem[];
+  hasMore: boolean;
+  /** On Home: instead of loading older pieces here, link to this page (the whole Scrapbook). */
+  moreHref?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [items, setItems] = useState(initial);
@@ -86,7 +95,17 @@ export function Wall({ initial, hasMore: initialHasMore }: { initial: WallItem[]
           return item ? <WallPiece key={at.id} item={item} at={at} tagged={taggedIds.has(at.id)} /> : null;
         })}
       </div>
-      {hasMore && (
+      {moreHref && (
+        <div className="flex justify-center pt-6">
+          <Link
+            href={moreHref}
+            className="inline-flex h-12 items-center rounded-full border border-ink bg-transparent px-6 text-[0.9375rem] font-semibold text-ink no-underline transition-colors duration-150 hover:bg-ink/5 hover:text-ink"
+          >
+            See the whole scrapbook →
+          </Link>
+        </div>
+      )}
+      {!moreHref && hasMore && (
         <div className="flex justify-center pt-6">
           <button
             type="button"

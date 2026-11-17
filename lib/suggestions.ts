@@ -4,13 +4,14 @@ export const BODY_MIN = 5;
 export const BODY_MAX = 1000;
 export const NOTE_MAX = 300;
 
-export const STATUSES: SuggestionStatus[] = ["new", "planned", "done", "declined"];
+export const STATUSES: SuggestionStatus[] = ["new", "planned", "done", "resolved", "declined"];
 
 /** The chip text for each status. "declined" reads "Not now". */
 export const STATUS_LABEL: Record<SuggestionStatus, string> = {
   new: "New",
   planned: "Planned",
   done: "Done",
+  resolved: "Resolved",
   declined: "Not now",
 };
 
@@ -28,7 +29,7 @@ export function bodyProblem(text: string): string | null {
 
 /** How many suggestions are in each filter, for the inbox chips. */
 export function statusCounts(list: Pick<Suggestion, "status">[]): Record<StatusFilter, number> {
-  const out: Record<StatusFilter, number> = { all: list.length, new: 0, planned: 0, done: 0, declined: 0 };
+  const out: Record<StatusFilter, number> = { all: list.length, new: 0, planned: 0, done: 0, resolved: 0, declined: 0 };
   for (const s of list) out[s.status]++;
   return out;
 }
@@ -40,4 +41,11 @@ export function filterSuggestions<T extends Pick<Suggestion, "status">>(list: T[
 /** Newest first. */
 export function newestFirst<T extends Pick<Suggestion, "created_at">>(list: T[]): T[] {
   return [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** What the inbox's one-tap buttons save. "Done!" keeps a reply the admin typed, else replies "Done!". */
+export function quickAction(kind: "done" | "resolved", currentNote: string): { status: SuggestionStatus; note: string | null } {
+  const note = currentNote.trim();
+  if (kind === "done") return { status: "done", note: note || "Done!" };
+  return { status: "resolved", note: note || null }; // the reply is left exactly as it is
 }

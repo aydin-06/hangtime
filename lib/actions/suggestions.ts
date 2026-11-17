@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { UserError, memberAction, type MemberContext } from "@/lib/auth";
 import { BODY_MAX, BODY_MIN, NOTE_MAX } from "@/lib/suggestions";
+import type { SuggestionStatus } from "@/lib/types";
 
 const refresh = () => {
   revalidatePath("/suggestions");
@@ -41,7 +42,7 @@ export async function deleteSuggestion(id: string) {
 }
 
 const updateSchema = z.object({
-  status: z.enum(["new", "planned", "done", "declined"]),
+  status: z.enum(["new", "planned", "done", "resolved", "declined"]),
   note: z
     .string()
     .trim()
@@ -51,7 +52,7 @@ const updateSchema = z.object({
 });
 
 /** Admins: set the status and the reply together. Only those two fields can change. */
-export async function updateSuggestion(id: string, input: { status: "new" | "planned" | "done" | "declined"; note?: string | null }) {
+export async function updateSuggestion(id: string, input: { status: SuggestionStatus; note?: string | null }) {
   return memberAction(async (ctx) => {
     adminOnly(ctx);
     const v = updateSchema.parse(input);

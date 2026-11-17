@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdownLabel, dayDiff, tripDays, tripRange, tripStatus, todayIn, type TripLike } from "@/lib/trips";
+import { countdownLabel, dayDiff, tripDays, tripRange, tripStatus, todayIn, tripsForPicker, type TripLike } from "@/lib/trips";
 
 const tahoe: TripLike = { start_date: "2027-01-08", end_date: "2027-01-10", timezone: "America/Los_Angeles", archived_at: null };
 const rio: TripLike = { start_date: "2027-03-21", end_date: "2027-03-28", timezone: "America/Sao_Paulo", archived_at: null };
@@ -85,5 +85,22 @@ describe("trip-tagged plans", () => {
     expect(withTrip[2]).toBe("📍 Zoom");
     expect(withTrip[3]).toBe("For: Tahoe");
     expect(buildPlanMessage(base)).not.toContain("For:");
+  });
+});
+
+describe("tripsForPicker", () => {
+  const t = (id: string, start: string, end: string, archived: string | null = null) => ({ id, start_date: start, end_date: end, timezone: "America/Los_Angeles", archived_at: archived });
+  it("lists past trips first, most recent first, then upcoming trips soonest first", () => {
+    const trips = [
+      t("rio", "2027-03-21", "2027-03-28"),
+      t("yosemite", "2026-05-02", "2026-05-04"),
+      t("tahoe", "2027-01-08", "2027-01-10"),
+      t("bigsur", "2026-10-09", "2026-10-11"),
+    ];
+    expect(tripsForPicker(trips, NOV_15).map((x) => x.id)).toEqual(["bigsur", "yosemite", "tahoe", "rio"]);
+  });
+  it("counts an archived trip as past", () => {
+    const trips = [t("tahoe", "2027-01-08", "2027-01-10", "2026-11-01T00:00:00Z"), t("rio", "2027-03-21", "2027-03-28")];
+    expect(tripsForPicker(trips, NOV_15).map((x) => x.id)).toEqual(["tahoe", "rio"]);
   });
 });

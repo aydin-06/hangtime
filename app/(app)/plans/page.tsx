@@ -39,8 +39,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Search
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="page-title">Plans</h1>
+      <header className="flex items-center justify-between gap-3 max-lg:justify-end">
+        <h1 className="page-title max-lg:sr-only">Plans</h1>
         <Button asChild>
           <Link href="/plans/new">
             <Plus /> New plan

@@ -69,7 +69,7 @@ function LodgingCard({ item, children }: { item: TripItem; children?: React.Reac
 }
 
 /** Everything on a trip's page. Pure presentation: the route loads the data and passes it in. */
-export function TripView({ detail, members, userId, planner, planning, now = new Date() }: { detail: TripDetail; members: MemberWithAvatar[]; userId: string; planner: boolean; planning?: React.ReactNode; now?: Date }) {
+export function TripView({ detail, members, userId, planner, planning, coverUrl, coverControls, now = new Date() }: { detail: TripDetail; members: MemberWithAvatar[]; userId: string; planner: boolean; planning?: React.ReactNode; coverUrl?: string | null; coverControls?: React.ReactNode; now?: Date }) {
   const { trip, items, optedOut, travel, ideas } = detail;
   const status = tripStatus(trip, now);
   const past = status === "past";
@@ -128,6 +128,10 @@ export function TripView({ detail, members, userId, planner, planning, now = new
       )}
 
       <header className="space-y-4">
+        {coverUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={coverUrl} alt="" className="h-40 w-full rounded-2xl object-cover sm:h-52" />
+        )}
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="page-title">{trip.name}</h1>
@@ -145,6 +149,7 @@ export function TripView({ detail, members, userId, planner, planning, now = new
           <div className="flex flex-wrap gap-2">
             {canEdit && <EditTripButton tripId={trip.id} trip={tripFields} />}
             {planner && <ArchiveButton tripId={trip.id} archived={!!trip.archived_at} />}
+            {planner && coverControls}
           </div>
         )}
         {pendingCards(pendingTrip)}

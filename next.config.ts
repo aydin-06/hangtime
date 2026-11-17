@@ -10,6 +10,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The old suggestions page moved into the account page.
+  async redirects() {
+    return [{ source: "/suggestions", destination: "/settings#suggestions", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

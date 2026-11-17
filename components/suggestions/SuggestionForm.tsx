@@ -1,20 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendSuggestion } from "@/lib/actions/suggestions";
 import { BODY_MAX, bodyProblem } from "@/lib/suggestions";
 
-/** "What should we add or change?" Anyone can send one; admins read them in Settings. */
+/**
+ * "Got an idea for Hangtime?" A small card at the bottom of Home. The box starts one line tall and grows
+ * as the person types; the count shows once they start. Their history lives on their account page.
+ */
 export function SuggestionForm() {
+  const router = useRouter();
+  const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
   const n = text.trim().length;
   const problem = n === 0 ? null : bodyProblem(text);
+
+  function grow(el: HTMLTextAreaElement) {
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,31 +32,37 @@ export function SuggestionForm() {
       const res = await sendSuggestion(text);
       if (!res.ok) return void toast.error(res.error);
       setText("");
-      toast.success("Sent. Thanks for the idea!");
+      if (box.current) box.current.style.height = "auto";
+      toast.success("Thanks, sent.", { action: { label: "See yours", onClick: () => router.push("/settings#suggestions") } });
     });
   }
 
   return (
-    <form onSubmit={submit} className="card-surface space-y-3 p-5">
-      <Label htmlFor="suggestion" className="text-base font-semibold">
-        What should we add or change?
-      </Label>
+    <form onSubmit={submit} className="card-surface space-y-3 p-4">
+      <label htmlFor="suggestion" className="block font-display text-lg leading-tight">
+        Got an idea for Hangtime?
+      </label>
       <Textarea
         id="suggestion"
+        ref={box}
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={4}
+        rows={1}
+        onChange={(e) => {
+          setText(e.target.value);
+          grow(e.target);
+        }}
         maxLength={BODY_MAX + 200}
         aria-invalid={!!problem}
         aria-describedby="suggestion-hint"
         placeholder="A button, a fix, something that bugs you…"
+        className="max-h-60 min-h-11 resize-none overflow-y-auto"
       />
       <div className="flex items-center justify-between gap-3">
         <p id="suggestion-hint" className={problem ? "text-sm text-danger" : "text-sm text-muted-foreground"}>
-          {problem ?? `${n.toLocaleString()} / ${BODY_MAX.toLocaleString()}`}
+          {n === 0 ? "" : (problem ?? `${n.toLocaleString()} / ${BODY_MAX.toLocaleString()}`)}
         </p>
         <Button type="submit" disabled={pending || n === 0 || !!problem}>
-          <Send /> {pending ? "Sending…" : "Send"}
+          {pending ? "Sending…" : "Send"}
         </Button>
       </div>
     </form>

@@ -64,7 +64,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 function ScheduleHeading({ view }: { view: "mine" | "group" }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
-      <h1 className="page-title">Schedule</h1>
+      <h1 className="page-title max-lg:sr-only">Schedule</h1>
       <div className="lg:w-56">
         <SegmentedLinks
           label="Schedule view"

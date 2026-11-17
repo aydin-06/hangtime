@@ -1,47 +1,72 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { ArchivedTrips } from "@/components/trips/ArchivedTrips";
+import { TripCard } from "@/components/trips/TripCard";
 import { requireMember } from "@/lib/auth";
-import { getTrips } from "@/lib/data";
-import { countdownLabel, tripRange, tripStatus } from "@/lib/trips";
+import { getMembers, getTripSummaries, getTripsMenu } from "@/lib/data";
+import { canPlanTrips } from "@/lib/roles";
+import { tripStatus } from "@/lib/trips";
 
 export const metadata: Metadata = { title: "Trips" };
 
 export default async function TripsPage() {
-  await requireMember("/trips");
-  const trips = await getTrips();
+  const { profile } = await requireMember("/trips");
+  const planner = canPlanTrips(profile);
   const now = new Date();
-  const upcoming = trips.filter((t) => tripStatus(t, now) !== "past");
-  const past = trips.filter((t) => tripStatus(t, now) === "past").reverse();
+  const [summaries, members, menu] = await Promise.all([getTripSummaries(now), getMembers(), getTripsMenu(planner)]);
 
-  const list = (rows: typeof trips) => (
-    <ul className="space-y-2.5">
-      {rows.map((t) => (
-        <li key={t.id}>
-          <Link href={`/trips/${t.slug}`} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-ink no-underline transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(30,42,38,.1)]">
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{t.name}</span>
-              <span className="block text-sm text-muted-foreground">
-                {t.destination ? `${t.destination} · ` : ""}
-                {tripRange(t)}
-              </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-sand px-3 py-1 text-sm font-semibold">{countdownLabel(t, now)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  const upcoming = summaries.filter((s) => tripStatus(s.trip, now) !== "past").sort((a, b) => a.trip.start_date.localeCompare(b.trip.start_date));
+  const archived = summaries.filter((s) => tripStatus(s.trip, now) === "past").sort((a, b) => b.trip.end_date.localeCompare(a.trip.end_date));
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const waiting = planner ? menu.pending : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="page-title">Trips</h1>
-      {upcoming.length === 0 ? <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">No trips coming up.</p> : list(upcoming)}
-      {past.length > 0 && (
-        <section className="space-y-2.5">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted-foreground">Past trips</h2>
-          {list(past)}
-        </section>
+    <div className="mx-auto max-w-[960px] space-y-5">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="page-title">Trips</h1>
+        {planner && (
+          <Link
+            href="/trips/new"
+            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink no-underline hover:bg-sand hover:text-ink"
+          >
+            <Plus className="size-4" aria-hidden /> New trip
+          </Link>
+        )}
+      </header>
+
+      {waiting > 0 && (
+        <Link
+          href="/trips/review"
+          className="flex min-h-11 items-center justify-between rounded-xl bg-sun px-3.5 text-sm font-semibold text-ink no-underline hover:text-ink"
+        >
+          <span>
+            {waiting} trip {waiting === 1 ? "edit" : "edits"} waiting for your review
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
       )}
+
+      <section aria-labelledby="upcoming-heading" className="space-y-3.5">
+        <h2 id="upcoming-heading" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          Upcoming
+        </h2>
+        {upcoming.length === 0 ? (
+          <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">No trips coming up.</p>
+        ) : (
+          <ul className="grid gap-3.5 md:grid-cols-2">
+            {upcoming.map((s) => (
+              <li key={s.trip.id} className="flex">
+                <div className="flex w-full flex-col [&>a]:grow">
+                  <TripCard s={s} members={byId} now={now} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <ArchivedTrips rows={archived} planner={planner} />
     </div>
   );
 }
