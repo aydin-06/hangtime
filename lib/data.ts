@@ -581,3 +581,77 @@ export async function countNewSuggestions(): Promise<number> {
   const { count } = await supabase.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "new");
   return count ?? 0;
 }
+
+
+/** One trip as the Trips page shows it. */
+export type TripSummary = {
+  trip: TripRow;
+  goingIds: string[]; // members going: everyone invited minus those who opted out, in join order
+  notGoing: number;
+  nextPlan: { id: string; title: string; startsAt: string; color: string } | null; // next upcoming meeting
+  hasLodging: boolean;
+  travelIn: number; // going members with at least one arrival or departure entered
+  ideas: number;
+  posts: number; // visible posts tagged to the trip
+  coverUrl: string | null; // 1,200 px
+  thumbUrl: string | null; // 200 px
+};
+
+/**
+ * Every trip with the numbers its card needs. The queries run together and are combined here, so the page
+ * waits for one round, not one per trip. Cover photos are signed in one batch.
+ */
+export async function getTripSummaries(now = new Date()): Promise<TripSummary[]> {
+  const { supabase } = await getSession();
+  const [trips, members, optouts, travel, lodging, ideas, plans, posts] = await Promise.all([
+    getTrips(),
+    getMembers(),
+    supabase.from("trip_optouts").select("trip_id, user_id"),
+    supabase.from("trip_travel").select("trip_id, user_id"),
+    supabase.from("trip_items").select("trip_id").eq("kind", "lodging"),
+    supabase.from("trip_ideas").select("trip_id"),
+    supabase
+      .from("plans")
+      .select("id, title, starts_at, color, trip_id")
+      .not("trip_id", "is", null)
+      .neq("status", "cancelled")
+      .gte("starts_at", now.toISOString())
+      .order("starts_at", { ascending: true }),
+    supabase.from("posts").select("trip_id").not("trip_id", "is", null).eq("hidden", false),
+  ]);
+
+  const group = <T extends { trip_id: string }>(rows: { data: unknown }): Map<string, T[]> => {
+    const m = new Map<string, T[]>();
+    for (const r of ((rows.data ?? []) as T[])) m.set(r.trip_id, [...(m.get(r.trip_id) ?? []), r]);
+    return m;
+  };
+  const optoutsBy = group<{ trip_id: string; user_id: string }>(optouts);
+  const travelBy = group<{ trip_id: string; user_id: string }>(travel);
+  const lodgingBy = group<{ trip_id: string }>(lodging);
+  const ideasBy = group<{ trip_id: string }>(ideas);
+  const plansBy = group<{ id: string; title: string; starts_at: string; color: string; trip_id: string }>(plans);
+  const postsBy = group<{ trip_id: string }>(posts);
+
+  const signed = await signPaths(trips.flatMap((t) => (t.cover_path ? [t.cover_path, t.cover_path.replace(/\.jpg$/, "_thumb.jpg")] : [])));
+
+  return trips.map((trip): TripSummary => {
+    const out = new Set((optoutsBy.get(trip.id) ?? []).map((o) => o.user_id));
+    const going = members.filter((m) => !out.has(m.id)).map((m) => m.id);
+    const goingSet = new Set(going);
+    const travelers = new Set((travelBy.get(trip.id) ?? []).map((t) => t.user_id).filter((id) => goingSet.has(id)));
+    const next = plansBy.get(trip.id)?.[0] ?? null; // already soonest first
+    const cover = trip.cover_path;
+    return {
+      trip,
+      goingIds: going,
+      notGoing: members.length - going.length,
+      nextPlan: next ? { id: next.id, title: next.title, startsAt: next.starts_at, color: next.color } : null,
+      hasLodging: (lodgingBy.get(trip.id)?.length ?? 0) > 0,
+      travelIn: travelers.size,
+      ideas: ideasBy.get(trip.id)?.length ?? 0,
+      posts: postsBy.get(trip.id)?.length ?? 0,
+      coverUrl: cover ? (signed[cover] ?? null) : null,
+      thumbUrl: cover ? (signed[cover.replace(/\.jpg$/, "_thumb.jpg")] ?? signed[cover] ?? null) : null,
+    };
+  });
+}

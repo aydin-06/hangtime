@@ -8,45 +8,15 @@ import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { Button } from "@/components/ui/button";
 import { removeAvatar, setAvatar } from "@/lib/actions/profile";
 import { AVATAR_ACCEPT, AVATAR_PX, AVATAR_QUALITY, avatarPath, centeredSquare, isAvatarType } from "@/lib/avatar";
+import { decodeImage, toJpeg } from "@/lib/browser-image";
 import { createClient } from "@/lib/supabase/client";
-
-/** Decodes the picked file with its camera rotation applied, so portrait photos aren't sideways. */
-async function decode(file: File): Promise<{ source: CanvasImageSource; w: number; h: number; close: () => void }> {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-      return { source: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
-    } catch {
-      /* fall back to an <img> */
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = url;
-  try {
-    await img.decode();
-  } catch {
-    URL.revokeObjectURL(url);
-    throw new Error("Couldn't read that image.");
-  }
-  return { source: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
-}
 
 /** Crops to a centred square, resizes to 256 px and encodes as JPEG at 85%. */
 async function toAvatarBlob(file: File): Promise<Blob> {
-  const img = await decode(file);
+  const img = await decodeImage(file);
   try {
     const { sx, sy, size } = centeredSquare(img.w, img.h);
-    const canvas = document.createElement("canvas");
-    canvas.width = AVATAR_PX;
-    canvas.height = AVATAR_PX;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("This browser can't resize photos.");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img.source, sx, sy, size, size, 0, 0, AVATAR_PX, AVATAR_PX);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", AVATAR_QUALITY));
-    if (!blob) throw new Error("Couldn't process that photo.");
-    return blob;
+    return await toJpeg(img, { sx, sy, sw: size, sh: size }, AVATAR_PX, AVATAR_PX, AVATAR_QUALITY);
   } finally {
     img.close();
   }

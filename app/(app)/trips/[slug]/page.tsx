@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { TripView } from "@/components/trips/TripView";
 import { requireMember } from "@/lib/auth";
 import { PlanningMeetings } from "@/components/trips/PlanningMeetings";
+import { TripCoverControls } from "@/components/trips/TripCoverControls";
+import { signPaths } from "@/lib/signed-media";
 import { getMembers, getPlaces, getPlans, getTripDetail } from "@/lib/data";
 import { canPlanTrips } from "@/lib/roles";
 import { tripStatus } from "@/lib/trips";
@@ -20,12 +22,16 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
   const [members, plans, places] = await Promise.all([getMembers(), getPlans(), getPlaces()]);
   const planner = canPlanTrips(profile);
   const past = tripStatus(detail.trip) === "past";
+  const cover = detail.trip.cover_path;
+  const signed = cover ? await signPaths([cover]) : {};
   return (
     <TripView
       detail={detail}
       members={members}
       userId={userId}
       planner={planner}
+      coverUrl={cover ? (signed[cover] ?? null) : null}
+      coverControls={<TripCoverControls tripId={detail.trip.id} hasCover={!!cover} />}
       planning={
         <PlanningMeetings
           trip={{ name: detail.trip.name, slug: detail.trip.slug }}
