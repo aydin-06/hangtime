@@ -28,7 +28,8 @@ export type Place = {
   id: string;
   name: string;
   description: string | null;
-  category: PlaceCategory;
+  category: PlaceCategory; // the main category: it sets the map icon
+  categories: PlaceCategory[]; // every category, main first (the database keeps category = categories[0])
   indoor: boolean;
   min_group: number;
   max_group: number | null;

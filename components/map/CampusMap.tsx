@@ -13,7 +13,7 @@ import { CategoryIcon, homeMarkerHtml, placeMarkerHtml } from "./icons";
 import { useBrokenPhotos, useRefreshBeforeExpiry } from "./photos";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES } from "@/lib/places";
+import { CATEGORIES, matchesAnyCategory } from "@/lib/places";
 import { walkMinutes } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import type { Home, Place, PlaceCategory } from "@/lib/types";
@@ -67,7 +67,7 @@ export default function CampusMap({
   const visiblePlaces = useMemo(
     () =>
       showPlaces
-        ? places.filter((p) => activeCats.length === 0 || activeCats.includes(p.category))
+        ? places.filter((p) => matchesAnyCategory(p, activeCats))
         : [],
     [places, showPlaces, activeCats],
   );

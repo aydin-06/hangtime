@@ -62,3 +62,32 @@ export function fitsGroup(
 ): boolean {
   return size >= p.min_group && (p.max_group == null || size <= p.max_group);
 }
+
+
+// ---- Several categories per place ----------------------------------------------------------------------
+
+export const MAX_CATEGORIES = 8;
+export const CATEGORY_VALUES = CATEGORIES.map((c) => c.value);
+
+/** A place's categories, main first. A place read without a list falls back to its main category. */
+export function placeCategories(p: Pick<Place, "category"> & { categories?: PlaceCategory[] | null }): PlaceCategory[] {
+  return p.categories && p.categories.length > 0 ? p.categories : [p.category];
+}
+
+/** The map category filter: a place shows when any of its categories is on. With none on, everything shows. */
+export function matchesAnyCategory(p: Pick<Place, "category"> & { categories?: PlaceCategory[] | null }, active: PlaceCategory[]): boolean {
+  if (active.length === 0) return true;
+  return placeCategories(p).some((c) => active.includes(c));
+}
+
+/** "Coffee · Food · Study", main first. */
+export function categoryText(p: Pick<Place, "category"> & { categories?: PlaceCategory[] | null }): string {
+  return placeCategories(p)
+    .map((c) => CATEGORY_BY_VALUE[c].label)
+    .join(" · ");
+}
+
+/** The form's chips: turning one on adds it last; turning one off removes it. The first one is the main category. */
+export function toggleCategory(selected: PlaceCategory[], c: PlaceCategory): PlaceCategory[] {
+  return selected.includes(c) ? selected.filter((x) => x !== c) : selected.length >= MAX_CATEGORIES ? selected : [...selected, c];
+}

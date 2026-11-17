@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CATEGORY_BY_VALUE, todayHoursLabel } from "@/lib/places";
+import { CATEGORY_BY_VALUE, placeCategories, todayHoursLabel } from "@/lib/places";
 import type { Place } from "@/lib/types";
 
 function groupText(p: Pick<Place, "min_group" | "max_group">) {
@@ -26,7 +26,7 @@ export function PlaceCard({
   onClose: () => void;
   onEdit: () => void;
 }) {
-  const cat = CATEGORY_BY_VALUE[place.category];
+  const cats = placeCategories(place); // main first
   const hours = todayHoursLabel(place.hours);
   return (
     <div
@@ -37,9 +37,15 @@ export function PlaceCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h3 className="font-display text-xl leading-tight">{place.name}</h3>
+          <ul aria-label="Categories" className="flex flex-wrap gap-1.5 pt-0.5">
+            {cats.map((c) => (
+              <li key={c} className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink">
+                {CATEGORY_BY_VALUE[c].label}
+              </li>
+            ))}
+          </ul>
           <p className="text-[0.8125rem] text-muted-foreground">
-            {cat.label} · {place.indoor ? "Indoor" : "Outdoor"} · {groupText(place)} ·{" "}
-            {hours === "Always open" ? "always open" : hours}
+            {place.indoor ? "Indoor" : "Outdoor"} · {groupText(place)} · {hours === "Always open" ? "always open" : hours}
           </p>
         </div>
         {walk != null && (
