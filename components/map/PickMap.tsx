@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
-import type { Map as LeafletMap } from "leaflet";
+import { useCallback, useMemo, useState } from "react";
+import { MapContainer, Marker, TileLayer, ZoomControl } from "react-leaflet";
+import L, { type Map as LeafletMap } from "leaflet";
 import { CenterCrosshair, MapBridge, PickBar } from "./PickMode";
 import { PlaceSearch } from "./PlaceSearch";
+import { homeMarkerHtml } from "./icons";
+import { useBrokenPhotos } from "./photos";
 
 export const OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 export const OSM_ATTRIBUTION =
@@ -19,6 +21,7 @@ export default function PickMap({
   zoom,
   initial,
   hint,
+  homeMarker,
   onConfirm,
   onCancel,
 }: {
@@ -26,12 +29,23 @@ export default function PickMap({
   zoom: number;
   initial?: { lat: number; lng: number } | null;
   hint: string;
+  /** When setting your own home: draw your current pin (photo or initial) at `initial` while you reposition. */
+  homeMarker?: { name: string; color: string; photoUrl?: string | null };
   onConfirm: (pos: { lat: number; lng: number }) => void;
   onCancel: () => void;
 }) {
   const [map, setMap] = useState<LeafletMap | null>(null);
   const onMap = useCallback((m: LeafletMap) => setMap(m), []);
   const start = initial ?? center;
+  const broken = useBrokenPhotos([{ id: "me", url: homeMarker?.photoUrl }]);
+  const photo = broken.has("me") ? null : homeMarker?.photoUrl;
+  const homeIcon = useMemo(
+    () =>
+      homeMarker
+        ? L.divIcon({ className: "hangtime-marker", html: homeMarkerHtml(homeMarker.name, homeMarker.color, photo), iconSize: [34, 34], iconAnchor: [17, 17] })
+        : null,
+    [homeMarker, photo],
+  );
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl">
@@ -45,6 +59,7 @@ export default function PickMap({
         <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxZoom={19} />
         <ZoomControl position="topright" />
         <MapBridge onMap={onMap} />
+        {initial && homeIcon && <Marker position={[initial.lat, initial.lng]} icon={homeIcon} interactive={false} />}
       </MapContainer>
       <CenterCrosshair />
       {/* Search sits at the top, leaving room at the right for the zoom buttons (they would be hidden behind the action bar at the bottom). */}

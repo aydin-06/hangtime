@@ -102,7 +102,7 @@ export function SettingsForm({
         </div>
       </section>
 
-      <HomePin home={home} onChange={setHomeState} center={mapCenter} zoom={mapZoom} />
+      <HomePin home={home} onChange={setHomeState} center={mapCenter} zoom={mapZoom} marker={{ name: savedName, color, photoUrl: avatarUrl }} />
 
       {children}
 
@@ -120,11 +120,13 @@ function HomePin({
   onChange,
   center,
   zoom,
+  marker,
 }: {
   home: HomeLite;
   onChange: (h: HomeLite) => void;
   center: { lat: number; lng: number };
   zoom: number;
+  marker: { name: string; color: string; photoUrl: string | null };
 }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
@@ -205,6 +207,7 @@ function HomePin({
                 center={center}
                 zoom={zoom}
                 initial={home}
+                homeMarker={marker}
                 hint="Use the spot under the crosshair."
                 onConfirm={setPicked}
                 onCancel={() => setOpen(false)}

@@ -10,13 +10,15 @@ import { PlaceSearch } from "./PlaceSearch";
 import { PlaceCard } from "./PlaceCard";
 import { PlaceForm } from "./PlaceForm";
 import { CategoryIcon, homeMarkerHtml, placeMarkerHtml } from "./icons";
+import { useBrokenPhotos, useRefreshBeforeExpiry } from "./photos";
+import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/places";
 import { walkMinutes } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import type { Home, Place, PlaceCategory } from "@/lib/types";
 
-type MemberLite = { id: string; name: string; color: string };
+type MemberLite = { id: string; name: string; color: string; avatarUrl?: string | null };
 
 export default function CampusMap({
   center,
@@ -54,6 +56,11 @@ export default function CampusMap({
   const [editing, setEditing] = useState<Place | null>(null);
 
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+
+  // Pin photos: fall back to the initial for a photo that fails to load, and re-fetch the member list
+  // (new signed links) before the old ones expire.
+  const brokenPhotos = useBrokenPhotos(members.map((m) => ({ id: m.id, url: m.avatarUrl })));
+  useRefreshBeforeExpiry(members.map((m) => m.avatarUrl ?? "").join("|"));
   const selected = places.find((p) => p.id === selectedId) ?? null;
   const myHome = homes.find((h) => h.user_id === meId) ?? null;
 
@@ -81,6 +88,20 @@ export default function CampusMap({
     }
     return out;
   }, [visiblePlaces, selectedId]);
+
+  const homeIcons = useMemo(() => {
+    const out = new Map<string, L.DivIcon>();
+    for (const h of homes) {
+      const m = memberById.get(h.user_id);
+      if (!m) continue;
+      const photo = brokenPhotos.has(m.id) ? null : m.avatarUrl;
+      out.set(
+        h.user_id,
+        L.divIcon({ className: "hangtime-marker", html: homeMarkerHtml(m.name, m.color, photo), iconSize: [34, 34], iconAnchor: [17, 17] }),
+      );
+    }
+    return out;
+  }, [homes, memberById, brokenPhotos]);
 
   function toggleCat(c: PlaceCategory) {
     setActiveCats((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
@@ -128,12 +149,7 @@ export default function CampusMap({
                 key={h.user_id}
                 position={[h.lat, h.lng]}
                 title={`${m.name}'s home`}
-                icon={L.divIcon({
-                  className: "hangtime-marker",
-                  html: homeMarkerHtml(m.name, m.color),
-                  iconSize: [34, 34],
-                  iconAnchor: [17, 17],
-                })}
+                icon={homeIcons.get(h.user_id)}
                 eventHandlers={{
                   click: () => {
                     if (picking) return;
@@ -247,13 +263,7 @@ export default function CampusMap({
       {!picking && selectedHomeData && selectedHomeMember && (
         <div className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-sm">
           <div className="card-surface flex items-center gap-3 p-4">
-            <span
-              className="flex size-10 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white"
-              style={{ background: selectedHomeMember.color }}
-              aria-hidden
-            >
-              {selectedHomeMember.name.charAt(0).toUpperCase()}
-            </span>
+            <MemberAvatar name={selectedHomeMember.name} color={selectedHomeMember.color} size={40} ring src={selectedHomeMember.avatarUrl} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{selectedHomeMember.name}</p>
               <p className="truncate text-sm text-muted-foreground">{selectedHomeData.label}</p>

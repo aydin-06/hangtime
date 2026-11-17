@@ -52,6 +52,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const place = plan.place_id ? await getPlace(plan.place_id) : null;
   // A plan held at a member's home shows that pin's CURRENT position. If they have since removed
   // their pin there is nothing to show, so no mini-map.
+  const homeOwner = plan.home_user_id ? members.find((m) => m.id === plan.home_user_id) : undefined;
   const homePin = plan.home_user_id ? (homes.find((h) => h.user_id === plan.home_user_id) ?? null) : null;
 
   const now = new Date();
@@ -113,7 +114,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         {place ? (
           <MiniMap lat={place.lat} lng={place.lng} category={place.category} name={place.name} />
         ) : homePin ? (
-          <MiniMap lat={homePin.lat} lng={homePin.lng} category="other" name={plan.custom_location ?? "Home"} />
+          <MiniMap
+            lat={homePin.lat}
+            lng={homePin.lng}
+            category="other"
+            name={plan.custom_location ?? "Home"}
+            home={homeOwner ? { name: homeOwner.display_name, color: homeOwner.color, photoUrl: homeOwner.avatarUrl } : undefined}
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
             <MapPin className="size-8" aria-hidden />
