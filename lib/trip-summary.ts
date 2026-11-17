@@ -73,8 +73,8 @@ function hash(s: string): number {
 /** Two soft palette tones and a ridge shape picked from the trip's id, so a trip always looks the same. */
 export function coverPlaceholder(tripId: string): { tone: string; tone2: string; shape: string } {
   const h = hash(tripId);
-  const [tone, tone2] = TONES[h % TONES.length];
-  return { tone, tone2, shape: SHAPES[Math.floor(h / TONES.length) % SHAPES.length] };
+  const [tone, tone2] = TONES[(h >>> 16) % TONES.length]; // tone and ridge use different bits, so they vary independently
+  return { tone, tone2, shape: SHAPES[(h >>> 4) % SHAPES.length] };
 }
 
 // ---- Cover photo files -----------------------------------------------------------------------------------

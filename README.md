@@ -22,7 +22,7 @@ Create a project at [supabase.com](https://supabase.com). From **Project Setting
 
 ### 2. Run the migrations
 
-Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) once, in order: `0001_init.sql` first (every table, function, view, trigger and row-level-security policy), then `0002` through `0007`. Phase 2 is `0005_phase2.sql`: posts, the wall, trips, trip edit approvals, the private `media` storage bucket and its policies. `0006_group_calendar.sql` adds plan colours, home-pin places, profile photos, the `suggestions` table and the seven default map places. `0007_geocode_usage.sql` adds the daily place-search limit. `0006` and `0007` are safe to run twice. With the Supabase CLI: `supabase link` then `supabase db push`.
+Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) once, in order: `0001_init.sql` first (every table, function, view, trigger and row-level-security policy), then `0002` through `0008`. Phase 2 is `0005_phase2.sql`: posts, the wall, trips, trip edit approvals, the private `media` storage bucket and its policies. `0006_group_calendar.sql` adds plan colours, home-pin places, profile photos, the `suggestions` table and the seven default map places. `0007_geocode_usage.sql` adds the daily place-search limit. `0008_nav_scrapbook.sql` adds `posts.trip_id`, trip cover photos (`trips.cover_path`, the planner-only `set_trip_cover` function and the `trips/` storage rules) and the `resolved` suggestion status. `0006`, `0007` and `0008` are safe to run twice. With the Supabase CLI: `supabase link` then `supabase db push`.
 
 ### 3. Set the Auth URLs
 
@@ -73,7 +73,7 @@ The email's wording lives in [`supabase/templates/`](supabase/templates/) and is
 
 ## Phase 2: Home, wall and trips
 
-**Navigation.** Home (`/`), Scheduler, Trips, Suggestions and You. The scheduler's own links (Overview, Plans, Schedule, Map, Ask) appear only on scheduler pages. The old URLs (`/schedule`, `/map`, `/plans`, `/ask`) are unchanged; the scheduler home moved to `/scheduler`. The scheduler's display name lives in [`lib/names.ts`](lib/names.ts).
+**Navigation.** Four items: Home (`/`), Scheduler, Trips and Scrapbook, all plain links (on phones, the bottom bar). Scheduler always opens the Overview; on phones its five sections (Overview, Plans, Schedule, Map, Ask) are a row of tabs under a "Scheduler" title on those five pages, and on desktop they expand under the sidebar's Scheduler item (the chevron toggles them). The account page is the avatar in the header's top right; on `/settings` and below it becomes a close X that returns to the previous page (or Home). The old URLs (`/schedule`, `/map`, `/plans`, `/ask`) are unchanged; the scheduler home moved to `/scheduler`. The scheduler's display name lives in [`lib/names.ts`](lib/names.ts).
 
 **Roles.** There are three: member, trip planner and admin. Admins turn **Trip planner** on or off per member in **Settings → Admin**; admins are always trip planners. Only admins see **Arrange** (the wall editor) and the trip planner switch.
 
@@ -106,7 +106,11 @@ The email's wording lives in [`supabase/templates/`](supabase/templates/) and is
 
 **Profile photos.** In **Settings → Profile photo** a member can upload, change or remove a photo (JPEG, PNG or WebP). It is cropped to a square and resized to 256 px in the browser, then stored privately at `avatars/{your user id}/` in the `media` bucket; only its owner can write or delete there, and pages show it through signed URLs. Without a photo, or if the image fails to load, the coloured initial shows instead. Photos don't count toward the storage meter.
 
-**Suggestions.** Anyone can send an idea from **Suggestions**; they see only their own, with a status (New, Planned, Done, Not now) and any reply, and can delete one while it is New. Admins read all of them at **Settings → Suggestions inbox** (`/settings/suggestions`), filter by status, set a status and a reply of up to 300 characters, or delete one; the **You** item shows a dot while any are New. This is enforced by row-level security on the `suggestions` table, not just by the pages.
+**Suggestions.** Anyone can send an idea from the small "Got an idea for Hangtime?" box at the bottom of **Home**. They see their own, with a status (New, Planned, Done, Resolved, Not now) and any reply, under **Your suggestions** on their account page (`/settings#suggestions`), and can delete one while it is New. (`/suggestions` redirects there.) Admins read all of them at **Settings → Suggestions inbox** (`/settings/suggestions`), filter by status, set a status and a reply of up to 300 characters, or delete one; **Done!** and **Resolved** save at once (Done! replies "Done!" unless a reply was typed; Resolved leaves the reply as it is). The avatar shows a dot while any are New. This is enforced by row-level security on the `suggestions` table, not just by the pages.
+
+**Scrapbook** (`/scrapbook`). Every visible post in one long scroll, newest first (by the day it happened, then when it was posted) under month headings, ten at a time with keyset paging; the next ten load as you near the end, with a "Show older" button as a fallback. Photos show their 600 px thumbnails and videos never autoplay. A post can be tagged to a trip (the post form's optional **Trip** select, or `/posts/new?trip=<slug>`), and `/scrapbook?trip=<slug>` shows only that trip's posts. Home's collage is now "Scrapbook highlights" (at most 40 pieces) with a link to the whole scrapbook.
+
+**Trips page** (`/trips`). Upcoming trips are large cards (cover, countdown, who is going, next planning meeting, and lodging / travel / ideas chips); past trips sit in an "Archived" box with a link to their scrapbook posts, and trip planners also get "Open" on each row. Trip planners can add or change a trip's cover photo on the trip's page: it is resized in the browser (1,200 px wide JPEG plus a 200 px thumbnail), stored privately under `trips/{trip id}/` in the `media` bucket, set through the planner-only `set_trip_cover` function, and counted by the storage meter.
 
 ## Calendar import
 
