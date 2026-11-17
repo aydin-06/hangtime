@@ -6,6 +6,7 @@ const TONE: Record<SuggestionStatus, string> = {
   new: "bg-terracotta-deep text-white",
   planned: "bg-cypress text-white",
   done: "bg-sand text-ink ring-1 ring-line",
+  resolved: "bg-sand text-ink ring-1 ring-line",
   declined: "bg-sand text-muted-foreground ring-1 ring-line",
 };
 

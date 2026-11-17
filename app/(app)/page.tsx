@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { ComingUp, buildComingUp } from "@/components/home/ComingUp";
+import { SuggestionForm } from "@/components/suggestions/SuggestionForm";
 import { Wall } from "@/components/wall/Wall";
 import { requireMember } from "@/lib/auth";
 import { getGroup, getPlans, getTrips } from "@/lib/data";
@@ -60,6 +61,8 @@ export default async function HomePage() {
         </div>
         <Wall initial={wall.items} hasMore={wall.hasMore} />
       </section>
+
+      <SuggestionForm />
     </div>
   );
 }

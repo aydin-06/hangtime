@@ -25,6 +25,7 @@ import {
   STATUSES,
   STATUS_LABEL,
   filterSuggestions,
+  quickAction,
   statusCounts,
   type StatusFilter,
 } from "@/lib/suggestions";
@@ -119,6 +120,18 @@ function InboxCard({ item, onDelete }: { item: InboxItem; onDelete: () => void }
     });
   }
 
+  // One tap: saves at once. When the inbox is filtered to New, the card leaves once the list refreshes.
+  function quick(kind: "done" | "resolved") {
+    const q = quickAction(kind, note);
+    start(async () => {
+      const res = await updateSuggestion(item.id, q);
+      if (!res.ok) return void toast.error(res.error);
+      setStatus(q.status);
+      setNote(q.note ?? "");
+      toast.success(kind === "done" ? "Marked done" : "Marked resolved");
+    });
+  }
+
   return (
     <li className="card-surface space-y-3 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -159,9 +172,27 @@ function InboxCard({ item, onDelete }: { item: InboxItem; onDelete: () => void }
         <Button type="button" variant="ghost" size="sm" className="text-danger" onClick={onDelete}>
           <Trash2 /> Delete
         </Button>
-        <Button type="button" onClick={save} disabled={!dirty || pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {(["done", "resolved"] as const).map((kind) => {
+            const current = item.status === kind; // a button matching the current status is selected
+            return (
+              <Button
+                key={kind}
+                type="button"
+                variant="outline"
+                aria-pressed={current}
+                disabled={current || pending}
+                onClick={() => quick(kind)}
+                className={current ? "bg-cypress text-white disabled:opacity-100" : undefined}
+              >
+                {kind === "done" ? "Done!" : "Resolved"}
+              </Button>
+            );
+          })}
+          <Button type="button" onClick={save} disabled={!dirty || pending}>
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        </div>
       </div>
     </li>
   );

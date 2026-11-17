@@ -30,6 +30,7 @@ export function SettingsForm({
   initialHome,
   mapCenter,
   mapZoom,
+  children,
 }: {
   userId: string;
   color: string;
@@ -39,6 +40,8 @@ export function SettingsForm({
   initialHome: HomeLite;
   mapCenter: { lat: number; lng: number };
   mapZoom: number;
+  /** Rendered between the home pin and Sign out (the "Your suggestions" section). */
+  children?: React.ReactNode;
 }) {
   const [name, setName] = useState(initialName);
   const [savedName, setSavedName] = useState(initialName);
@@ -100,6 +103,8 @@ export function SettingsForm({
       </section>
 
       <HomePin home={home} onChange={setHomeState} center={mapCenter} zoom={mapZoom} />
+
+      {children}
 
       <form action={signOut}>
         <Button type="submit" variant="outline" className="w-full sm:w-auto">

@@ -226,7 +226,7 @@ export type TripChangeRequest = {
   review_note: string | null;
 };
 
-export type SuggestionStatus = "new" | "planned" | "done" | "declined";
+export type SuggestionStatus = "new" | "planned" | "done" | "resolved" | "declined";
 
 export type Suggestion = {
   id: string;
