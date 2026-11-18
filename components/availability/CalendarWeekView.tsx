@@ -53,7 +53,7 @@ export function CalendarWeekView({
   dayHrefPrefix,
   onOpenDay,
   plainHeaders = false,
-  emptyMessage,
+  emptyState,
 }: {
   data: CalendarViewData;
   days: string[];
@@ -62,8 +62,8 @@ export function CalendarWeekView({
   onOpenDay: (dateKey: string) => void;
   /** Day headers are plain text (no link to a day view). */
   plainHeaders?: boolean;
-  /** A centred line over the empty columns. */
-  emptyMessage?: string;
+  /** A centred line over the empty columns, with an optional link beneath it. */
+  emptyState?: { message: string; href: string; label: string };
 }) {
   const { blocks, showFree, pieces, planById, people, total, minFree, meId, now, picked, onPick } = data;
   const nameOf = (id: string) => people.get(id)?.name ?? "";
@@ -193,10 +193,13 @@ export function CalendarWeekView({
               })}
           </div>
         ))}
-        {emptyMessage && (
-          <p className="pointer-events-none absolute inset-x-0 top-1/3 px-6 text-center text-sm font-medium text-muted-foreground">
-            {emptyMessage}
-          </p>
+        {emptyState && (
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 flex flex-col items-center gap-1 px-6 text-center">
+            <p className="text-sm font-medium text-muted-foreground">{emptyState.message}</p>
+            <Link href={emptyState.href} className="pointer-events-auto inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+              {emptyState.label}
+            </Link>
+          </div>
         )}
       </div>
     </div>

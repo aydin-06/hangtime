@@ -59,15 +59,18 @@ export function GroupCalendar({
   /** An optional title the page renders, placed on the title line before the week controls. */
   heading?: React.ReactNode;
   /**
-   * "confirmedOnly" is the Plans page's week of confirmed plans: no free tiles, no proposed plans, no
-   * controls, no Week / Day switch, and plain day headers.
+   * "plansOnly" is the Overview's "This week's plans": no free tiles, no slider, no People button, no
+   * Week / Day switch and plain day headers; it draws confirmed and proposed plans exactly as the group calendar
+   * does, with two small chips (Confirmed, Proposed, both on, not remembered) to hide either kind.
    */
-  variant?: "full" | "confirmedOnly";
+  variant?: "full" | "plansOnly";
 }) {
-  const only = variant === "confirmedOnly";
+  const only = variant === "plansOnly";
+  // The Overview's two chips. They are plain state: not saved, so each visit starts with both on.
+  const [shown, setShown] = useState({ confirmed: true, proposed: true });
   const [selected, setSelected] = useState<string[]>([]);
   const [savedPrefs, setPrefs] = useCalendarPrefs();
-  const prefs = useMemo(() => (only ? { ...savedPrefs, free: false, confirmed: true, proposed: false } : savedPrefs), [only, savedPrefs]);
+  const prefs = useMemo(() => (only ? { ...savedPrefs, free: false, confirmed: shown.confirmed, proposed: shown.proposed } : savedPrefs), [only, savedPrefs, shown]);
   const [picked, setPicked] = useState<FreeBlock | null>(null);
   // What the person chose on this page. It only counts while the address it was made on is still
   // current, so the week arrows and shared links always win after navigating.
@@ -160,6 +163,13 @@ export function GroupCalendar({
         </div>
       </div>
 
+      {only && (
+        <div role="group" aria-label="Show plans" className="flex items-center gap-2">
+          <FilterChip kind="confirmed" label="Confirmed" on={shown.confirmed} onToggle={() => setShown((s) => ({ ...s, confirmed: !s.confirmed }))} />
+          <FilterChip kind="proposed" label="Proposed" on={shown.proposed} onToggle={() => setShown((s) => ({ ...s, proposed: !s.proposed }))} />
+        </div>
+      )}
+
       {!only && (
         <>
       {/* Controls: one quiet row. It scrolls sideways on phones. */}
@@ -179,7 +189,7 @@ export function GroupCalendar({
 
       {hidden ? (
         <div className="flex min-h-48 items-center justify-center rounded-[10px] bg-sand px-4 text-center text-sm text-muted-foreground">
-          Everything is hidden. Turn something on above.
+          {only ? "Both kinds of plan are hidden. Turn Confirmed or Proposed on above." : "Everything is hidden. Turn something on above."}
         </div>
       ) : mode === "day" ? (
         <CalendarDayView data={viewData} days={days} day={day} todayKey={todayKey} onSelectDay={showDay} />
@@ -191,7 +201,7 @@ export function GroupCalendar({
           dayHrefPrefix={hrefs.dayPrefix}
           onOpenDay={showDay}
           plainHeaders={only}
-          emptyMessage={only && pieces.length === 0 ? "No confirmed plans this week." : undefined}
+          emptyState={only && plans.length === 0 ? { message: "No plans this week.", href: "/schedule", label: "Find a time" } : undefined}
         />
       )}
 
