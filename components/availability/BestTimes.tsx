@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { HEAT_STEPS } from "@/lib/colors";
 import type { BestTimeCard } from "@/lib/best-times";
+
+// The count tile uses a gold scale (more free = deeper gold) so it doesn't read as the calendar's green free time.
+const TILE_STEPS = ["#F8EBC9", "#F5DC9C", "#F2C766", "#E8AC3A", "#D6911A"];
 
 /**
  * "Best times this week": the top free windows as one horizontally scrolling row of compact cards, each with its
@@ -22,7 +24,7 @@ export function BestTimes({ cards }: { cards: BestTimeCard[] }) {
           >
             <div
               className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl font-semibold leading-none"
-              style={{ background: HEAT_STEPS[c.step], color: c.step >= 3 ? "#FFFFFF" : "#1E2A26" }}
+              style={{ background: TILE_STEPS[c.step], color: "#1E2A26" }}
               aria-hidden
             >
               <span className="text-lg">{c.free}</span>

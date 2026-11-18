@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { StatusChip } from "@/components/suggestions/StatusChip";
@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { deleteSuggestion, updateSuggestion } from "@/lib/actions/suggestions";
+import { deleteSuggestion, markSuggestionsSeen, updateSuggestion } from "@/lib/actions/suggestions";
 import {
   FILTERS,
   FILTER_LABEL,
@@ -25,6 +25,7 @@ import {
   STATUSES,
   STATUS_LABEL,
   filterSuggestions,
+  isUnseen,
   quickAction,
   statusCounts,
   type StatusFilter,
@@ -42,6 +43,12 @@ export function SuggestionInbox({ items }: { items: InboxItem[] }) {
   const [pending, start] = useTransition();
   const counts = statusCounts(items);
   const shown = filterSuggestions(items, filter);
+
+  // Opening the inbox is looking at them: mark every New one seen so the tag and the dot clear.
+  const anyUnseen = items.some(isUnseen);
+  useEffect(() => {
+    if (anyUnseen) void markSuggestionsSeen();
+  }, [anyUnseen]);
 
   function confirmDelete() {
     const target = toDelete;
@@ -136,7 +143,7 @@ function InboxCard({ item, onDelete }: { item: InboxItem; onDelete: () => void }
     <li className="card-surface space-y-3 p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <StatusChip status={item.status} />
+          <StatusChip status={item.status} seen={!!item.seen_at} />
           <span className="text-sm font-semibold">{item.author}</span>
         </div>
         <span className="text-xs text-muted-foreground">{fmtDateKey(ptDateKey(new Date(item.created_at)), "MMM d")}</span>

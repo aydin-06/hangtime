@@ -6,6 +6,9 @@ export const NOTE_MAX = 300;
 
 export const STATUSES: SuggestionStatus[] = ["new", "planned", "done", "resolved", "declined"];
 
+/** A New suggestion no admin has opened yet: the only kind that shows the "New" tag and counts toward the dot. */
+export const isUnseen = (s: Pick<Suggestion, "status" | "seen_at">) => s.status === "new" && !s.seen_at;
+
 /** The chip text for each status. "declined" reads "Not now". */
 export const STATUS_LABEL: Record<SuggestionStatus, string> = {
   new: "New",
