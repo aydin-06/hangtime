@@ -7,6 +7,8 @@ export type Profile = {
   is_trip_planner: boolean;
   avatar_path: string | null; // storage path of the profile photo, or null
   created_at: string;
+  /** When they finished (or skipped through) the welcome steps. Null = still onboarding. (Absent before migration 0011.) */
+  onboarded_at?: string | null;
 };
 
 /** A member plus a signed (one hour) URL for their photo, or null when they have none. */

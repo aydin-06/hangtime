@@ -8,7 +8,6 @@ import { redeemInvite, signOut } from "@/lib/actions/auth";
 
 export function JoinForm({ next }: { next: string }) {
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -17,7 +16,7 @@ export function JoinForm({ next }: { next: string }) {
     setError(null);
     startTransition(async () => {
       // On success the server action redirects, so a returned value is always an error.
-      const res = await redeemInvite(code, name, next);
+      const res = await redeemInvite(code, next);
       if (res && !res.ok) setError(res.error);
     });
   }
@@ -41,25 +40,12 @@ export function JoinForm({ next }: { next: string }) {
           required
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="display-name">Your name</Label>
-        <Input
-          id="display-name"
-          name="display-name"
-          autoComplete="given-name"
-          maxLength={30}
-          placeholder="What your friends call you"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-      </div>
       {error && (
         <p id="join-error" role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={pending || !code.trim() || !name.trim()}>
+      <Button type="submit" className="w-full" disabled={pending || !code.trim()}>
         {pending ? "Joining…" : "Join"}
       </Button>
     </form>

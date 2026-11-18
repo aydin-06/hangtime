@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
+import { AFTER_WELCOME_COOKIE, startingName } from "@/lib/onboarding";
 import { safeNext } from "@/lib/redirect";
 import { friendlyError } from "@/lib/auth";
 import type { ActionResult } from "@/lib/types";
@@ -91,22 +92,16 @@ export async function verifyEmailCode(
   redirect(target === "/" ? "/join" : `/join?next=${encodeURIComponent(target)}`);
 }
 
-const joinSchema = z.object({
-  code: z.string().trim().min(1, "Enter the invite code."),
-  displayName: z
-    .string()
-    .trim()
-    .min(1, "Enter your name.")
-    .max(30, "Names can be up to 30 characters."),
-});
+const joinSchema = z.object({ code: z.string().trim().min(1, "Enter the invite code.") });
 
-/** Redeems the shared invite code and creates the caller's profile. */
-export async function redeemInvite(
-  code: string,
-  displayName: string,
-  next?: string,
-): Promise<ActionResult> {
-  const parsed = joinSchema.safeParse({ code, displayName });
+/**
+ * Redeems the shared invite code and creates the caller's profile, then sends them to the welcome steps.
+ * The join page only asks for the code; the profile starts with a stand-in name (their first name from the
+ * sign-in provider, else the start of their email, else "Friend") that they change on the first welcome step.
+ * Where they were headed is kept in a cookie and used when they finish.
+ */
+export async function redeemInvite(code: string, next?: string): Promise<ActionResult> {
+  const parsed = joinSchema.safeParse({ code });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
   }
@@ -116,10 +111,22 @@ export async function redeemInvite(
 
   const { error } = await supabase.rpc("redeem_invite", {
     code: parsed.data.code,
-    display_name: parsed.data.displayName,
+    display_name: startingName(claims.claims as { email?: unknown; user_metadata?: Record<string, unknown> }),
   });
   if (error) return { ok: false, error: friendlyError(error) };
-  redirect(safeNext(next));
+
+  const target = safeNext(next);
+  if (target !== "/") {
+    const cookieStore = await cookies();
+    cookieStore.set(AFTER_WELCOME_COOKIE, target, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: publicEnv.siteUrl.startsWith("https://"),
+      maxAge: 60 * 60 * 24,
+      path: "/",
+    });
+  }
+  redirect("/welcome/name");
 }
 
 export async function signOut() {
