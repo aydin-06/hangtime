@@ -44,7 +44,16 @@ type ReadReply = ({ ok: true } & ReadResult) | { ok: false; message: string };
  * Mine → Screenshot. Choose a picture (button, paste or drop), Claude reads it, then you review every
  * block, fix or remove any, mark some "just this week", and approve. Nothing is saved before "Approve all".
  */
-export function ScreenshotImport({ currentWeekly, thisWeek }: { currentWeekly: Block[]; thisWeek: string }) {
+export function ScreenshotImport({
+  currentWeekly,
+  thisWeek,
+  afterApproveHref,
+}: {
+  currentWeekly: Block[];
+  thisWeek: string;
+  /** Where "Approve all" goes. Without it, to Manual adjust (week of one-off changes, else the weekly grid). */
+  afterApproveHref?: string;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
@@ -172,7 +181,7 @@ export function ScreenshotImport({ currentWeekly, thisWeek }: { currentWeekly: B
     toast.success("Added to your schedule");
     const allOneOff = weeklyCount === 0;
     // Back to Manual adjust on this same page; replace, so the page's close X still goes back to where you came from.
-    router.replace(allOneOff ? meHref({ tab: "manual", week: week === thisWeek ? undefined : week }) : meHref({ tab: "manual", mode: "weekly" }));
+    router.replace(afterApproveHref ?? (allOneOff ? meHref({ tab: "manual", week: week === thisWeek ? undefined : week }) : meHref({ tab: "manual", mode: "weekly" })));
     router.refresh();
   }
 
