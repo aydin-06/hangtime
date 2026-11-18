@@ -37,10 +37,10 @@ export function HomeStep({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  function save(e: React.FormEvent) {
-    e.preventDefault();
+  // Not a <form>: the place search on the map is one, and forms can't nest.
+  function save() {
     setError(null);
-    if (!pos) return;
+    if (!pos || !label.trim()) return;
     start(async () => {
       const res = await setHome({ label, ...pos });
       if (!res.ok) return setError(res.error);
@@ -49,7 +49,7 @@ export function HomeStep({
   }
 
   return (
-    <form onSubmit={save} className="flex flex-1 flex-col" noValidate>
+    <div className="flex flex-1 flex-col">
       <WelcomeHeading title="Where do you live?" help="Search your dorm or building, then drag the pin. It helps the group pick places close to everyone." />
 
       <div className="mt-4">
@@ -80,6 +80,12 @@ export function HomeStep({
             maxLength={40}
             placeholder="Roble"
             onChange={(e) => setLabel(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                save();
+              }
+            }}
             aria-invalid={!!error}
             className="h-11 rounded-xl bg-surface"
           />
@@ -97,13 +103,13 @@ export function HomeStep({
       </p>
 
       <div className="mt-auto space-y-1 pt-6">
-        <button type="submit" className={WELCOME_PRIMARY} disabled={pending || !pos || !label.trim()}>
+        <button type="button" onClick={save} className={WELCOME_PRIMARY} disabled={pending || !pos || !label.trim()}>
           {pending ? "Saving…" : "Save my pin"}
         </button>
         <Link href="/welcome/calendar" className={WELCOME_TEXT_BUTTON}>
           Skip for now
         </Link>
       </div>
-    </form>
+    </div>
   );
 }
