@@ -13,7 +13,8 @@ export function BestTimes({ cards }: { cards: BestTimeCard[] }) {
       <h2 id="best-heading" className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
         Best times this week
       </h2>
-      <ul className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
+      {/* relative: the screen-reader-only text in each card is absolutely positioned and would otherwise escape the row's clipping and make the whole page scroll sideways */}
+      <ul className="relative -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
         {cards.map((c) => (
           <li
             key={c.key}
