@@ -24,6 +24,7 @@ import {
   uploadCalendarFile,
   type ImportSummary,
 } from "@/lib/actions/calendar";
+import { HOW_TO_LIST } from "@/lib/calendar/how-to";
 import { MAX_UPLOAD_CHARS, trimIcs } from "@/lib/calendar/trim";
 import { fmtDay, fmtTime } from "@/lib/time";
 import type { CalendarImport } from "@/lib/types";
@@ -293,43 +294,11 @@ function TitlesSwitch({ value, onChange }: { value: boolean; onChange: (v: boole
   );
 }
 
-const STEPS: { title: string; link: string[]; file: string[]; note?: string }[] = [
-  {
-    title: "Google Calendar",
-    link: [
-      "Open calendar.google.com on a computer and click the gear, then Settings.",
-      "Under \"Settings for my calendars\" on the left, click your calendar.",
-      "Scroll to \"Integrate calendar\" and copy \"Secret address in iCal format\" (not the Public URL).",
-    ],
-    file: ["Settings, then Import & export, then Export. Unzip it and upload the .ics file."],
-    note: "If you don't see the secret address, your account's admin has turned it off. Use a personal calendar or the file upload.",
-  },
-  {
-    title: "Outlook",
-    link: [
-      "Open Outlook on the web, then Settings, Calendar, Shared calendars.",
-      "Under \"Publish a calendar\", pick your calendar and \"Can view all details\", then Publish.",
-      "Copy the ICS link it shows.",
-    ],
-    file: ["In the Outlook desktop app: File, Save Calendar, and choose iCalendar format."],
-    note: "School and work accounts sometimes block publishing. Personal outlook.com calendars usually work.",
-  },
-  {
-    title: "Apple (iPhone, iPad, Mac)",
-    link: [
-      "iPhone: Calendar, Calendars, tap the (i) next to your calendar, turn on Public Calendar, then Share Link and copy it.",
-      "Mac: right-click the calendar in the sidebar, Share Calendar, tick Public Calendar, then Copy Link.",
-    ],
-    file: ["Mac only: File, Export, Export… saves an .ics file. On iPhone, use the link."],
-    note: "Anyone with the link can read that calendar, so keep it to yourself.",
-  },
-];
-
 function HowTo() {
   return (
     <div className="space-y-2">
       <p className="text-sm font-semibold">Where do I find my link?</p>
-      {STEPS.map((s) => (
+      {HOW_TO_LIST.map((s) => (
         <details key={s.title} className="group rounded-xl border border-line bg-surface">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             {s.title}

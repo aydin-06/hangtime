@@ -22,14 +22,28 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   return (data as Profile | null) ?? null;
 });
 
-/** For pages and layouts: redirects when signed out or not yet a member. */
-export async function requireMember(next?: string) {
+/**
+ * For the welcome steps: signed in and a member, but no onboarding check (so the steps never loop back to
+ * themselves). Everything else uses requireMember.
+ */
+export async function requireJoined(next?: string) {
   const { supabase, userId } = await getSession();
   const q = next && next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
   if (!userId) redirect(`/login${q}`);
   const profile = await getProfile();
   if (!profile) redirect(`/join${q}`);
   return { supabase, userId, profile };
+}
+
+/**
+ * For pages and layouts: redirects when signed out, not yet a member, or a new member who hasn't finished the
+ * welcome steps. (Only a profile that really has `onboarded_at` null counts as new: members from before the
+ * welcome steps were marked onboarded by the migration, and a column that isn't there yet is not "new".)
+ */
+export async function requireMember(next?: string) {
+  const ctx = await requireJoined(next);
+  if (ctx.profile.onboarded_at === null) redirect("/welcome");
+  return ctx;
 }
 
 export type MemberContext = Awaited<ReturnType<typeof requireMember>>;

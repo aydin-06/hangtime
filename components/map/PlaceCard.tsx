@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { Pencil, X } from "lucide-react";
+import { starSvg } from "@/components/map/icons";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_BY_VALUE, placeCategories, todayHoursLabel } from "@/lib/places";
+import { hangLine, MEDAL_COLORS, medalChipText, type PlaceRank } from "@/lib/places-rank";
 import type { Place } from "@/lib/types";
 
 function groupText(p: Pick<Place, "min_group" | "max_group">) {
@@ -16,10 +18,13 @@ export function PlaceCard({
   place,
   canEdit,
   walk,
+  rank,
   onClose,
   onEdit,
 }: {
   place: Place;
+  /** This place's hang count and medal over the last 3 months, if it has any hangs. */
+  rank?: PlaceRank | null;
   canEdit: boolean;
   /** Estimated walk from the viewer's home pin, if they have one. */
   walk: number | null;
@@ -28,6 +33,7 @@ export function PlaceCard({
 }) {
   const cats = placeCategories(place); // main first
   const hours = todayHoursLabel(place.hours);
+  const chip = medalChipText(rank);
   return (
     <div
       className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(30,42,38,.14)]"
@@ -44,6 +50,16 @@ export function PlaceCard({
               </li>
             ))}
           </ul>
+          <p className="text-[0.8125rem] font-semibold">{hangLine(rank)}</p>
+          {chip && rank?.medal && (
+            <p
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold text-ink"
+              style={{ background: `color-mix(in srgb, ${MEDAL_COLORS[rank.medal]} 28%, white)` }}
+            >
+              <span aria-hidden dangerouslySetInnerHTML={{ __html: starSvg(13) }} className="flex" />
+              {chip}
+            </p>
+          )}
           <p className="text-[0.8125rem] text-muted-foreground">
             {place.indoor ? "Indoor" : "Outdoor"} · {groupText(place)} · {hours === "Always open" ? "always open" : hours}
           </p>

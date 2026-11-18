@@ -46,6 +46,7 @@ export function NewMemberBanner() {
         <p className="mt-0.5 text-sm text-muted-foreground">
           Import your calendar or paint your week, so the group can tell when you&apos;re free.
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">Google&apos;s link is easiest to copy on a computer.</p>
         <Link
           href="/schedule/me"
           onClick={dismiss}

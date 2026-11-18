@@ -1,26 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Camera, Trash2 } from "lucide-react";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
+import { useAvatarUpload } from "@/components/settings/useAvatarUpload";
 import { Button } from "@/components/ui/button";
-import { removeAvatar, setAvatar } from "@/lib/actions/profile";
-import { AVATAR_ACCEPT, AVATAR_PX, AVATAR_QUALITY, avatarPath, centeredSquare, isAvatarType } from "@/lib/avatar";
-import { decodeImage, toJpeg } from "@/lib/browser-image";
-import { createClient } from "@/lib/supabase/client";
-
-/** Crops to a centred square, resizes to 256 px and encodes as JPEG at 85%. */
-async function toAvatarBlob(file: File): Promise<Blob> {
-  const img = await decodeImage(file);
-  try {
-    const { sx, sy, size } = centeredSquare(img.w, img.h);
-    return await toJpeg(img, { sx, sy, sw: size, sh: size }, AVATAR_PX, AVATAR_PX, AVATAR_QUALITY);
-  } finally {
-    img.close();
-  }
-}
+import { removeAvatar } from "@/lib/actions/profile";
+import { AVATAR_ACCEPT } from "@/lib/avatar";
 
 /** Settings: "Profile photo", with the current avatar at 64 px, Upload or Change, and Remove. */
 export function ProfilePhoto({
@@ -36,46 +24,12 @@ export function ProfilePhoto({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null); // shows the new photo at once, before the page refreshes
   const [removed, setRemoved] = useState(false);
   const [busy, startTransition] = useTransition();
-  const [pending, setPending] = useState(false);
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+  const { preview, setPreview, pending, onPick } = useAvatarUpload(userId, () => setRemoved(false));
 
   const shown = removed ? null : (preview ?? avatarUrl);
   const hasPhoto = !!shown;
-
-  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!isAvatarType(file.type)) return void toast.error("Use a JPEG, PNG or WebP photo.");
-
-    setPending(true);
-    const supabase = createClient();
-    let uploaded: string | null = null;
-    try {
-      const blob = await toAvatarBlob(file);
-      const path = avatarPath(userId, crypto.randomUUID());
-      const up = await supabase.storage.from("media").upload(path, blob, { contentType: "image/jpeg", upsert: false });
-      if (up.error) throw new Error("Couldn't upload that photo. Try again.");
-      uploaded = path;
-
-      const res = await setAvatar(path);
-      if (!res.ok) throw new Error(res.error);
-      uploaded = null; // saved: nothing to clean up
-      setRemoved(false);
-      setPreview(URL.createObjectURL(blob));
-      toast.success("Photo updated");
-      router.refresh();
-    } catch (err) {
-      if (uploaded) await supabase.storage.from("media").remove([uploaded]); // don't leave an orphan behind
-      toast.error(err instanceof Error ? err.message : "Couldn't update your photo.");
-    } finally {
-      setPending(false);
-    }
-  }
 
   function remove() {
     startTransition(async () => {

@@ -2,15 +2,20 @@ import Link from "next/link";
 import { formatInTimeZone } from "date-fns-tz";
 import type { PlanWithRsvps } from "@/lib/types";
 import type { TripRow } from "@/lib/data";
+import { needsPlacePrompt } from "@/lib/plan-place";
 import { TZ, fmtTimeShort, ptDateKey } from "@/lib/time";
 import { tripDays, tripRange, tripStatus } from "@/lib/trips";
 
 export type ComingUpCard =
-  | { kind: "plan"; key: string; href: string; when: string; confirmed: boolean; title: string; meta: string; sortKey: string }
+  | { kind: "plan"; key: string; href: string; when: string; confirmed: boolean; title: string; meta: string; sortKey: string; addPlace?: string }
   | { kind: "trip"; key: string; href: string; when: string; title: string; meta: string; sortKey: string };
 
-/** Plans (proposed or confirmed, next 30 days) merged with trips that haven't ended. At most 8. */
-export function buildComingUp(plans: PlanWithRsvps[], trips: TripRow[], now = new Date()): ComingUpCard[] {
+/**
+ * Plans (proposed or confirmed, next 30 days) merged with trips that haven't ended. At most 8. For the person
+ * who made a confirmed plan with a typed-in location they haven't dealt with yet, the card carries that place
+ * (`addPlace`) so Home can offer "Add {place} to the map?" (no search here, so Home never waits on it).
+ */
+export function buildComingUp(plans: PlanWithRsvps[], trips: TripRow[], now = new Date(), meId?: string): ComingUpCard[] {
   const today = ptDateKey(now);
   const cards: ComingUpCard[] = [];
 
@@ -31,6 +36,7 @@ export function buildComingUp(plans: PlanWithRsvps[], trips: TripRow[], now = ne
       title: p.title,
       meta: `${going} in${p.status === "confirmed" ? " · confirmed" : ""}`,
       sortKey: `${ptDateKey(start)}a`,
+      addPlace: meId && needsPlacePrompt(p, meId) ? (p.custom_location ?? "").trim() : undefined,
     });
   }
 
@@ -73,7 +79,7 @@ export function ComingUp({ cards }: { cards: ComingUpCard[] }) {
           </li>
         ) : (
           cards.map((c) => (
-            <li key={c.key}>
+            <li key={c.key} className="flex w-[150px] shrink-0 flex-col gap-1.5">
               <Link href={c.href} className={CARD}>
                 <span
                   className={
@@ -90,6 +96,14 @@ export function ComingUp({ cards }: { cards: ComingUpCard[] }) {
                 <span className="text-[0.9375rem] font-semibold leading-tight">{c.title}</span>
                 <span className="text-xs text-muted-foreground">{c.meta}</span>
               </Link>
+              {c.kind === "plan" && c.addPlace && (
+                <Link
+                  href={`${c.href}#new-spot`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-sun/30 px-3 py-1 text-xs font-semibold leading-tight text-ink no-underline transition-colors duration-150 hover:bg-sun/50"
+                >
+                  <span className="line-clamp-2">Add {c.addPlace} to the map?</span>
+                </Link>
+              )}
             </li>
           ))
         )}

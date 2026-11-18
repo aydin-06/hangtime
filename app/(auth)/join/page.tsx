@@ -20,7 +20,7 @@ export default async function JoinPage({ searchParams }: { searchParams: SearchP
     <div>
       <h1 className="text-2xl">Join the group</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Enter the invite code your friend shared and pick the name the group will see.
+        Enter the invite code your friend shared. You&apos;ll pick your name next.
       </p>
       <JoinForm next={next} />
     </div>
