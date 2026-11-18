@@ -9,12 +9,13 @@ import { OSM_ATTRIBUTION, OSM_URL } from "./PickMap";
 import { PlaceSearch } from "./PlaceSearch";
 import { PlaceCard } from "./PlaceCard";
 import { PlaceForm } from "./PlaceForm";
-import { CategoryIcon, homeMarkerHtml, placeMarkerHtml } from "./icons";
+import { CategoryIcon, homeMarkerHtml, placeMarkerHtml, starSvg } from "./icons";
 import { useBrokenPhotos, useRefreshBeforeExpiry } from "./photos";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, matchesAnyCategory } from "@/lib/places";
 import { walkMinutes } from "@/lib/geo";
+import { MEDAL_COLORS, medalName, type PlaceRank } from "@/lib/places-rank";
 import { cn } from "@/lib/utils";
 import type { Home, Place, PlaceCategory } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export default function CampusMap({
   center,
   zoom,
   initialPlaces,
+  ranks = {},
   homes,
   members,
   meId,
@@ -33,6 +35,8 @@ export default function CampusMap({
   center: { lat: number; lng: number };
   zoom: number;
   initialPlaces: Place[];
+  /** Hang counts and medals by place id (last 3 months). */
+  ranks?: Record<string, PlaceRank>;
   homes: Home[];
   members: MemberLite[];
   meId: string;
@@ -45,6 +49,7 @@ export default function CampusMap({
   const [places, setPlaces] = useState(initialPlaces);
   const [showPlaces, setShowPlaces] = useState(true);
   const [showHomes, setShowHomes] = useState(true);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [activeCats, setActiveCats] = useState<PlaceCategory[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(focusPlaceId ?? null);
   const [selectedHome, setSelectedHome] = useState<string | null>(null);
@@ -67,10 +72,11 @@ export default function CampusMap({
   const visiblePlaces = useMemo(
     () =>
       showPlaces
-        ? places.filter((p) => matchesAnyCategory(p, activeCats))
+        ? places.filter((p) => matchesAnyCategory(p, activeCats) && (!favouritesOnly || !!ranks[p.id]?.medal))
         : [],
-    [places, showPlaces, activeCats],
+    [places, showPlaces, activeCats, favouritesOnly, ranks],
   );
+  const anyMedal = useMemo(() => places.some((p) => !!ranks[p.id]?.medal), [places, ranks]);
 
   const placeIcons = useMemo(() => {
     const out = new Map<string, L.DivIcon>();
@@ -80,14 +86,14 @@ export default function CampusMap({
         p.id,
         L.divIcon({
           className: "hangtime-marker",
-          html: placeMarkerHtml(p.category, isSel, p.name),
+          html: placeMarkerHtml(p.category, isSel, p.name, ranks[p.id]?.medal),
           iconSize: isSel ? [44, 44] : [36, 36],
           iconAnchor: isSel ? [22, 22] : [18, 18],
         }),
       );
     }
     return out;
-  }, [visiblePlaces, selectedId]);
+  }, [visiblePlaces, selectedId, ranks]);
 
   const homeIcons = useMemo(() => {
     const out = new Map<string, L.DivIcon>();
@@ -128,7 +134,8 @@ export default function CampusMap({
             key={p.id}
             position={[p.lat, p.lng]}
             icon={placeIcons.get(p.id)}
-            title={p.name}
+            title={medalName(p.name, ranks[p.id])}
+            alt={medalName(p.name, ranks[p.id])}
             eventHandlers={{
               click: () => {
                 if (picking) return;
@@ -178,12 +185,15 @@ export default function CampusMap({
 
       {/* Top controls */}
       <div className={cn("absolute inset-x-0 top-0 z-10 space-y-2 p-3", picking && "hidden")}>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Chip active={showPlaces} onClick={() => setShowPlaces((v) => !v)}>
             <MapPin className="size-4" aria-hidden /> Places
           </Chip>
           <Chip active={showHomes} onClick={() => setShowHomes((v) => !v)}>
             <HomeIcon className="size-4" aria-hidden /> Homes
+          </Chip>
+          <Chip active={favouritesOnly} onClick={() => setFavouritesOnly((v) => !v)}>
+            <span aria-hidden className="flex" dangerouslySetInnerHTML={{ __html: starSvg(16, MEDAL_COLORS.gold, "#1E2A26") }} /> Favourites
           </Chip>
           <Button
             type="button"
@@ -199,6 +209,25 @@ export default function CampusMap({
             <Plus /> Add place
           </Button>
         </div>
+        {showPlaces && anyMedal && (
+          <ul aria-label="Star key" className="flex w-fit items-center gap-3.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold shadow-[0_2px_8px_rgba(30,42,38,.14)]">
+            {(
+              [
+                ["gold", "1 to 3"],
+                ["silver", "4 to 6"],
+                ["bronze", "7 to 9"],
+              ] as const
+            ).map(([m, text]) => (
+              <li key={m} className="flex items-center gap-1.5">
+                <span aria-hidden className="flex" dangerouslySetInnerHTML={{ __html: starSvg(15, MEDAL_COLORS[m], "#1E2A26") }} />
+                <span>
+                  <span className="sr-only">{m}, </span>
+                  {text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         {showPlaces && (
           <div
             className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]"
@@ -252,6 +281,7 @@ export default function CampusMap({
             place={selected}
             canEdit={selected.created_by === meId || isAdmin}
             walk={myHome ? walkMinutes(myHome, selected) : null}
+            rank={ranks[selected.id] ?? null}
             onClose={() => setSelectedId(null)}
             onEdit={() => {
               setEditing(selected);

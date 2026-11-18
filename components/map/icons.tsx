@@ -12,6 +12,7 @@ import {
 import type { PlaceCategory } from "@/lib/types";
 import { CATEGORY_BY_VALUE } from "@/lib/places";
 import { readableOn } from "@/lib/colors";
+import { MEDAL_COLORS, type Medal } from "@/lib/places-rank";
 
 const REACT_ICONS: Record<string, LucideIcon> = {
   Utensils,
@@ -60,8 +61,23 @@ const RING = "border:2px solid #fff;box-shadow:0 2px 8px rgba(30,42,38,.25)";
 const esc = (t: string) =>
   t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** HTML for a round category marker with a 2px white ring and a name pill beneath. */
-export function placeMarkerHtml(category: PlaceCategory, selected: boolean, name?: string): string {
+const STAR_POINTS = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2";
+
+/** A dark ink star, drawn the same size everywhere (12 px). */
+export function starSvg(size = 12, fill = "#1E2A26", stroke = "#1E2A26"): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="${STAR_POINTS}"/></svg>`;
+}
+
+/** The medal badge on a marker's top-right: a 22 px circle, 2 px white ring, dark ink star. */
+export function medalBadgeHtml(medal: Medal): string {
+  return `<div data-medal="${medal}" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:9999px;background:${MEDAL_COLORS[medal]};border:2px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(30,42,38,.25)">${starSvg()}</div>`;
+}
+
+/**
+ * HTML for a round category marker with a 2px white ring and a name pill beneath. A place in the top nine gets
+ * a gold, silver or bronze star on its top-right (the selected marker keeps it).
+ */
+export function placeMarkerHtml(category: PlaceCategory, selected: boolean, name?: string, medal?: Medal | null): string {
   const c = CATEGORY_BY_VALUE[category];
   const fill = selected ? "#C2552D" : c.color;
   const stroke = readableOn(fill);
@@ -72,7 +88,7 @@ export function placeMarkerHtml(category: PlaceCategory, selected: boolean, name
   return `<div style="position:relative;width:${size}px;height:${size}px">
     <div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};${RING};display:flex;align-items:center;justify-content:center;transition:all .15s ease-out;box-sizing:border-box">
       <svg xmlns="http://www.w3.org/2000/svg" width="${selected ? 22 : 18}" height="${selected ? 22 : 18}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SVG_PATHS[c.icon] ?? SVG_PATHS.MapPin}</svg>
-    </div>${label}
+    </div>${medal ? medalBadgeHtml(medal) : ""}${label}
   </div>`;
 }
 

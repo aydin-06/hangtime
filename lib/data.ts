@@ -9,6 +9,7 @@ import type {
   ConfirmedPlan,
   Skip,
 } from "@/lib/availability";
+import { HANG_WINDOW_DAYS, rankPlaces, type PlaceRank } from "@/lib/places-rank";
 import { clipToDay, earlyTail, ownedManual, type ImportedInterval, type ManualInterval, type WeekDayData } from "@/lib/manual-week";
 import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
 import { countdownLabel, tripRange, tripStatus, type TripLike } from "@/lib/trips";
@@ -124,6 +125,42 @@ export const getPlaces = cache(async (): Promise<Place[]> => {
     .order("name", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Place[];
+});
+
+/**
+ * The hang counts behind the map's stars: confirmed plans with a place (when they ended) and standalone posts
+ * with a place (a post from a plan doesn't count twice), over the last 90 days. Keyed by place id; only places
+ * with at least one hang are in it. Plain data, so it can go straight to the client map.
+ */
+export const getPlaceRanks = cache(async (): Promise<Record<string, PlaceRank>> => {
+  const { supabase } = await getSession();
+  const now = new Date();
+  const since = new Date(now.getTime() - HANG_WINDOW_DAYS * 86_400_000);
+  const [plans, posts, places] = await Promise.all([
+    supabase
+      .from("plans")
+      .select("place_id, ends_at")
+      .eq("status", "confirmed")
+      .not("place_id", "is", null)
+      .gte("ends_at", since.toISOString())
+      .lte("ends_at", now.toISOString()),
+    supabase
+      .from("posts")
+      .select("place_id, happened_on")
+      .not("place_id", "is", null)
+      .is("plan_id", null)
+      .eq("hidden", false)
+      .gte("happened_on", addDaysKey(ptDateKey(since), -1)),
+    getPlaces(),
+  ]);
+  if (plans.error) throw plans.error;
+  if (posts.error) throw posts.error;
+  const hangs = [
+    ...((plans.data ?? []) as { place_id: string; ends_at: string }[]).map((r) => ({ placeId: r.place_id, at: r.ends_at })),
+    ...((posts.data ?? []) as { place_id: string; happened_on: string }[]).map((r) => ({ placeId: r.place_id, at: r.happened_on })),
+  ];
+  const names = Object.fromEntries(places.map((p) => [p.id, p.name]));
+  return Object.fromEntries(rankPlaces(hangs, names, now));
 });
 
 function attachRsvps(plans: Plan[], rsvps: Rsvp[]): PlanWithRsvps[] {
