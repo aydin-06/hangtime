@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { memberAction } from "@/lib/auth";
+import { categoriesSchema } from "@/lib/place-schema";
 import type { Place } from "@/lib/types";
 
 const hoursSchema = z
@@ -20,16 +21,7 @@ const placeSchema = z
   .object({
     name: z.string().trim().min(1, "Give the place a name.").max(60),
     description: z.string().trim().max(280).optional(),
-    category: z.enum([
-      "food",
-      "coffee",
-      "study",
-      "outdoors",
-      "sports",
-      "games",
-      "late_night",
-      "other",
-    ]),
+    categories: categoriesSchema, // the first is the main category
     indoor: z.boolean(),
     minGroup: z.number().int().min(1).max(200),
     maxGroup: z.number().int().min(1).max(500).nullable(),
@@ -47,7 +39,8 @@ function toRow(p: z.output<typeof placeSchema>) {
   return {
     name: p.name,
     description: p.description ? p.description : null,
-    category: p.category,
+    category: p.categories[0], // the main category; the database also keeps it in step
+    categories: p.categories,
     indoor: p.indoor,
     min_group: p.minGroup,
     max_group: p.maxGroup,

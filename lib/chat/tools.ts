@@ -4,7 +4,7 @@ import { z } from "zod";
 import { findFreeWindows, freeMembersFor } from "@/lib/availability";
 import { getAvailabilityData, getHomes, getMembers, getPlaces, getPlans, getTrips } from "@/lib/data";
 import { rankPlacesForPeople } from "@/lib/geo";
-import { CATEGORIES, fitsGroup, isOpenAt } from "@/lib/places";
+import { CATEGORIES, fitsGroup, isOpenAt, placeCategories } from "@/lib/places";
 import { addDaysKey, fmtRange, ptToDate } from "@/lib/time";
 import { tripRange, upcomingTrips } from "@/lib/trips";
 import type { Place } from "@/lib/types";
@@ -128,7 +128,7 @@ export function createChatTools() {
 
     search_places: tool({
       description:
-        "Search the group's map places. Returns up to 10 with category, description, whether they are open at a given time, and average and maximum walk minutes for the given members (numbers only).",
+        "Search the group's map places. A place matches a category when any of its categories fits. Returns up to 10 with their categories (main first), description, whether they are open at a given time, and average and maximum walk minutes for the given members (numbers only).",
       inputSchema: z.object({
         categories: z.array(z.enum(CATEGORIES.map((c) => c.value) as [string, ...string[]])).optional(),
         groupSize: z.number().int().min(1).max(200).optional(),
@@ -148,7 +148,7 @@ export function createChatTools() {
           const pins = pool.map((id) => homes.find((h) => h.user_id === id) ?? null);
 
           let list: Place[] = places;
-          if (input.categories?.length) list = list.filter((p) => input.categories!.includes(p.category));
+          if (input.categories?.length) list = list.filter((p) => placeCategories(p).some((c) => input.categories!.includes(c)));
           if (input.indoorOnly) list = list.filter((p) => p.indoor);
           if (input.groupSize) list = list.filter((p) => fitsGroup(p, input.groupSize!));
 
@@ -172,7 +172,8 @@ export function createChatTools() {
             places: ranked.slice(0, 10).map(({ r, hoursFit }) => ({
               id: r.place.id,
               name: r.place.name,
-              category: r.place.category,
+              category: r.place.category, // the main category
+              categories: placeCategories(r.place), // all of them, main first
               description: r.place.description,
               indoor: r.place.indoor,
               goodForPeople: `${r.place.min_group} to ${r.place.max_group ?? "any"}`,

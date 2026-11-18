@@ -42,6 +42,9 @@ export async function toJpeg(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser can't resize photos.");
   ctx.imageSmoothingQuality = "high";
+  // JPEG has no transparency: without this, a transparent PNG would turn black.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, outW, outH);
   ctx.drawImage(img.source, region.sx, region.sy, region.sw, region.sh, 0, 0, outW, outH);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
   if (!blob) throw new Error("Couldn't process that photo.");

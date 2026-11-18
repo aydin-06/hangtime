@@ -27,7 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { CategoryIcon } from "./icons";
 import { createPlace, deletePlace, updatePlace } from "@/lib/actions/places";
-import { CATEGORIES } from "@/lib/places";
+import { CATEGORIES, placeCategories, toggleCategory } from "@/lib/places";
 import { DAY_NAMES } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Hours, Place, PlaceCategory } from "@/lib/types";
@@ -113,7 +113,8 @@ function PlaceFormBody({
 }) {
   const [name, setName] = useState(place?.name ?? suggestedName ?? "");
   const [description, setDescription] = useState(place?.description ?? "");
-  const [category, setCategory] = useState<PlaceCategory>(place?.category ?? "food");
+  // Chosen in order: the first one is the main category and sets the map icon.
+  const [categories, setCategories] = useState<PlaceCategory[]>(() => (place ? placeCategories(place) : ["food"]));
   const [indoor, setIndoor] = useState(place?.indoor ?? false);
   const [minGroup, setMinGroup] = useState(String(place?.min_group ?? 2));
   const [maxGroup, setMaxGroup] = useState(place?.max_group != null ? String(place.max_group) : "");
@@ -138,7 +139,7 @@ function PlaceFormBody({
     const input = {
       name,
       description,
-      category,
+      categories,
       indoor,
       minGroup: Number(minGroup) || 1,
       maxGroup: maxGroup.trim() === "" ? null : Number(maxGroup),
@@ -183,16 +184,18 @@ function PlaceFormBody({
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Category</legend>
+              <legend className="text-sm font-medium">Categories</legend>
+              <p className="text-xs text-muted-foreground">Pick all that fit. The first one sets the map icon.</p>
               <div className="flex flex-wrap gap-2">
                 {CATEGORIES.map((c) => {
-                  const active = category === c.value;
+                  const active = categories.includes(c.value);
+                  const main = categories[0] === c.value;
                   return (
                     <button
                       key={c.value}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setCategory(c.value)}
+                      onClick={() => setCategories((prev) => toggleCategory(prev, c.value))}
                       className={cn(
                         "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150",
                         active
@@ -202,10 +205,12 @@ function PlaceFormBody({
                     >
                       <CategoryIcon category={c.value} className="size-4" />
                       {c.label}
+                      {main && <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide">Main</span>}
                     </button>
                   );
                 })}
               </div>
+              {categories.length === 0 && <p className="text-xs text-danger">Pick at least one category.</p>}
             </fieldset>
 
             <div className="space-y-2">
@@ -319,7 +324,7 @@ function PlaceFormBody({
                   Delete
                 </Button>
               )}
-              <Button type="submit" className="flex-1" disabled={pending || !name.trim() || !pos}>
+              <Button type="submit" className="flex-1" disabled={pending || !name.trim() || !pos || categories.length === 0}>
                 {pending ? "Saving…" : place ? "Save changes" : "Add place"}
               </Button>
             </SheetFooter>

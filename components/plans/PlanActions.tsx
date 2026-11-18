@@ -40,6 +40,7 @@ export function PlanActions({
   members,
   meId,
   trips,
+  map,
   cancelled,
 }: {
   planId: string;
@@ -51,6 +52,7 @@ export function PlanActions({
   members: { id: string; name: string; color: string }[];
   meId: string;
   trips: { id: string; name: string }[];
+  map: { center: { lat: number; lng: number }; zoom: number };
   cancelled: boolean;
 }) {
   const router = useRouter();
@@ -98,6 +100,7 @@ export function PlanActions({
               members={members}
               meId={meId}
               trips={trips}
+              map={map}
               onDone={() => setEditing(false)}
             />
           </div>

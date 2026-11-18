@@ -76,8 +76,15 @@ export function placeMarkerHtml(category: PlaceCategory, selected: boolean, name
   </div>`;
 }
 
-/** HTML for a member's home pin: a coloured circle with their initial. */
-export function homeMarkerHtml(name: string, color: string): string {
+/**
+ * HTML for a member's home pin: a 34 px circle with a white ring and shadow. With a photo it is filled with
+ * the photo (object-fit: cover, alt = their name); without one it is their coloured initial. Leaflet icons
+ * are plain HTML, so a photo that fails to load is handled by the map (see photos.ts), not by onerror.
+ */
+export function homeMarkerHtml(name: string, color: string, photoUrl?: string | null): string {
+  if (photoUrl) {
+    return `<div style="width:34px;height:34px;border-radius:9999px;background:${esc(color)};${RING};overflow:hidden;box-sizing:border-box"><img src="${esc(photoUrl)}" alt="${esc(name)}" draggable="false" style="display:block;width:100%;height:100%;object-fit:cover"></div>`;
+  }
   const initial = (name.trim().charAt(0) || "?")
     .toUpperCase()
     .replace(/[<>&"']/g, "");

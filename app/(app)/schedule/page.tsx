@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarConnect } from "@/components/availability/CalendarConnect";
 import { GroupCalendar } from "@/components/availability/GroupCalendar";
 import { ManualWeekGrid } from "@/components/availability/ManualWeekGrid";
+import { ScreenshotImport } from "@/components/availability/ScreenshotImport";
 import { ShareToggle } from "@/components/availability/ShareToggle";
 import { WeekGrid } from "@/components/availability/WeekGrid";
 import { requireMember } from "@/lib/auth";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Schedule" };
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-type Tab = "manual" | "link" | "file";
+type Tab = "manual" | "link" | "file" | "screenshot";
 type Mode = "manual" | "weekly";
 
 /**
@@ -91,7 +92,8 @@ function SegmentedLinks({
   small?: boolean;
 }) {
   return (
-    <nav aria-label={label} className="flex rounded-full bg-sand p-1">
+    // Four or more items would squeeze on a phone, so they sit in two rows there.
+    <nav aria-label={label} className={cn("flex rounded-full bg-sand p-1", items.length > 3 && "max-sm:grid max-sm:grid-cols-2 max-sm:gap-1 max-sm:rounded-3xl")}>
       {items.map((it) => (
         <Link
           key={it.key}
@@ -127,7 +129,7 @@ async function Mine({
   // Manual adjust is always the default tab.
   const hasSetup = imports.length > 0 || blocks.length > 0 || conflicts.length > 0;
   const requested = first(sp.tab);
-  const tab: Tab = requested === "link" || requested === "file" ? requested : "manual";
+  const tab: Tab = requested === "link" || requested === "file" || requested === "screenshot" ? requested : "manual";
   const mode: Mode = first(sp.mode) === "weekly" ? "weekly" : "manual";
 
   const weekBlocks = blocks.map((b) => ({
@@ -147,16 +149,25 @@ async function Mine({
           { key: "manual", label: "Manual adjust", href: href({ tab: "manual" }) },
           { key: "link", label: "Paste link", href: href({ tab: "link" }) },
           { key: "file", label: "Upload file", href: href({ tab: "file" }) },
+          { key: "screenshot", label: "Screenshot", href: href({ tab: "screenshot" }) },
         ]}
       />
 
       {tab === "manual" && !hasSetup && (
-        <p className="text-sm text-muted-foreground">
-          Have a calendar already? Paste link or Upload file will fill this in for you.
-        </p>
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>Have a calendar already? Paste link or Upload file will fill this in for you.</p>
+          <p>
+            Have a screenshot of your schedule?{" "}
+            <Link href={href({ tab: "screenshot" })} className="font-semibold text-cypress underline-offset-4 hover:underline">
+              Read it in
+            </Link>
+          </p>
+        </div>
       )}
 
-      {tab !== "manual" ? (
+      {tab === "screenshot" ? (
+        <ScreenshotImport currentWeekly={weekBlocks} thisWeek={weekStartKey(new Date())} />
+      ) : tab !== "manual" ? (
         <CalendarConnect sources={imports} configured={calendarConfigured()} mode={tab} />
       ) : (
         <div className="space-y-5">

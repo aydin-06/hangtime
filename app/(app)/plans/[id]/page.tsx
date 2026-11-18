@@ -12,6 +12,7 @@ import { requireMember } from "@/lib/auth";
 import { planColor } from "@/lib/colors";
 import {
   getAvailabilityData,
+  getGroup,
   getHomes,
   getMembers,
   getPlace,
@@ -47,11 +48,12 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const plan = await getPlan(id);
   if (!plan) notFound();
 
-  const [members, homes, allTrips] = await Promise.all([getMembers(), getHomes(), getTrips()]);
+  const [members, homes, allTrips, mapGroup] = await Promise.all([getMembers(), getHomes(), getTrips(), getGroup()]);
   const trip = plan.trip_id ? (allTrips.find((t) => t.id === plan.trip_id) ?? null) : null;
   const place = plan.place_id ? await getPlace(plan.place_id) : null;
   // A plan held at a member's home shows that pin's CURRENT position. If they have since removed
   // their pin there is nothing to show, so no mini-map.
+  const homeOwner = plan.home_user_id ? members.find((m) => m.id === plan.home_user_id) : undefined;
   const homePin = plan.home_user_id ? (homes.find((h) => h.user_id === plan.home_user_id) ?? null) : null;
 
   const now = new Date();
@@ -113,7 +115,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         {place ? (
           <MiniMap lat={place.lat} lng={place.lng} category={place.category} name={place.name} />
         ) : homePin ? (
-          <MiniMap lat={homePin.lat} lng={homePin.lng} category="other" name={plan.custom_location ?? "Home"} />
+          <MiniMap
+            lat={homePin.lat}
+            lng={homePin.lng}
+            category="other"
+            name={plan.custom_location ?? "Home"}
+            home={homeOwner ? { name: homeOwner.display_name, color: homeOwner.color, photoUrl: homeOwner.avatarUrl } : undefined}
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
             <MapPin className="size-8" aria-hidden />
@@ -231,6 +239,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
             meId={userId}
             trips={tripChoices}
+            map={{ center: { lat: mapGroup.center_lat, lng: mapGroup.center_lng }, zoom: mapGroup.default_zoom }}
           />
         )}
       </div>

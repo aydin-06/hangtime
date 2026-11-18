@@ -24,7 +24,7 @@ export default async function MapPage({ searchParams }: { searchParams: SearchPa
       zoom={group.default_zoom}
       initialPlaces={places}
       homes={homes}
-      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color }))}
+      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
       meId={userId}
       isAdmin={profile.is_admin}
       focusPlaceId={focus}
