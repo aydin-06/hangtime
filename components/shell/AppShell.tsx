@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookOpen, Calendar, ChevronDown, Home, Mountain } from "lucide-react";
 import { AccountButton } from "./AccountButton";
+import { CloseButton } from "./CloseButton";
 import { SchedulerTabs } from "./SchedulerTabs";
-import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
+import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
 import { SCHEDULER_NAME } from "@/lib/names";
 import type { TripsMenuData } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,9 @@ export function AppShell({
   const onTrips = within(pathname, "/trips");
   const onScrapbook = within(pathname, "/scrapbook");
   const onHome = isHomePath(pathname);
-  const account = isAccountPath(pathname);
+  // The header shows a close X instead of the avatar on the account pages (back, or Home) and on My schedule
+  // (back, or the Plan tab).
+  const closeFallback = isAccountPath(pathname) ? "/" : isMySchedulePath(pathname) ? "/schedule" : null;
   const fullBleed = pathname === "/map";
   const bannerPage = isBannerPage(pathname);
   const showTabs = showSchedulerTabs(pathname);
@@ -162,7 +165,7 @@ export function AppShell({
         </nav>
       </aside>
 
-      {/* Header: wordmark left, avatar (or the close X on the account pages) right */}
+      {/* Header: wordmark left, avatar (or the close X on the account pages and My schedule) right */}
       <header
         className={cn(
           "z-20 items-center justify-between px-5 pb-2 pt-4 lg:justify-end lg:px-8",
@@ -173,7 +176,7 @@ export function AppShell({
         <Link href="/" className="font-display text-[1.375rem] text-cypress lg:hidden">
           {appName}
         </Link>
-        <AccountButton account={account} me={me} newSuggestions={newSuggestions} />
+        {closeFallback ? <CloseButton fallback={closeFallback} /> : <AccountButton me={me} newSuggestions={newSuggestions} />}
       </header>
 
       {/* Phones: the Scheduler title and its five tabs, on the five Scheduler pages only */}

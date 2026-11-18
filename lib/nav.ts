@@ -23,6 +23,9 @@ export const showSchedulerTabs = (p: string) => SCHEDULER_LINKS.some((l) => l.hr
 /** Plan detail leads with a map banner, so it has no header bar on phones. */
 export const isBannerPage = (p: string) => /^\/plans\/[^/]+$/.test(p) && p !== "/plans/new";
 
+/** My schedule: the header shows the close X there too, and no Scheduler title or tab row. */
+export const isMySchedulePath = (p: string) => within(p, "/schedule/me");
+
 /** The account page and everything under it: the header shows a close X there instead of the avatar. */
 export const isAccountPath = (p: string) => within(p, "/settings");
 

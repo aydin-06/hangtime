@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTarget, isAccountPath, isBannerPage, isHomePath, isSchedulerPath, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
+import { closeTarget, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
 
 describe("path matching", () => {
   it("does not let /schedule match /scheduler", () => {
@@ -54,5 +54,17 @@ describe("close X history", () => {
   it("is unchanged by a re-render on the same path, and by a reload", () => {
     const a = nextHistory({ current: "/trips", previous: null }, "/settings");
     expect(nextHistory(a, "/settings")).toEqual(a);
+  });
+});
+
+describe("My schedule", () => {
+  it("is /schedule/me and anything under it, and nothing else", () => {
+    expect(isMySchedulePath("/schedule/me")).toBe(true);
+    expect(isMySchedulePath("/schedule/me/x")).toBe(true);
+    for (const p of ["/schedule", "/scheduler", "/schedule/mean", "/settings"]) expect(isMySchedulePath(p)).toBe(false);
+  });
+  it("still counts as a Scheduler address (the bottom bar's Scheduler item stays active) but shows no tab row", () => {
+    expect(isSchedulerPath("/schedule/me")).toBe(true);
+    expect(showSchedulerTabs("/schedule/me")).toBe(false);
   });
 });

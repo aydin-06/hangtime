@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { importSchedule } from "@/lib/actions/schedule-import";
 import type { Block } from "@/lib/blocks";
+import { meHref } from "@/lib/schedule-links";
 import { scaleForUpload } from "@/lib/screenshot-upload";
 import type { ReadResult } from "@/lib/schedule-from-image";
 import {
@@ -170,11 +171,8 @@ export function ScreenshotImport({ currentWeekly, thisWeek }: { currentWeekly: B
     }
     toast.success("Added to your schedule");
     const allOneOff = weeklyCount === 0;
-    router.push(
-      allOneOff
-        ? `/schedule?view=mine&tab=manual${week === thisWeek ? "" : `&week=${week}`}`
-        : "/schedule?view=mine&tab=manual&mode=weekly",
-    );
+    // Back to Manual adjust on this same page; replace, so the page's close X still goes back to where you came from.
+    router.replace(allOneOff ? meHref({ tab: "manual", week: week === thisWeek ? undefined : week }) : meHref({ tab: "manual", mode: "weekly" }));
     router.refresh();
   }
 
