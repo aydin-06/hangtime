@@ -56,8 +56,8 @@ export function GroupCalendar({
   urlMode?: CalendarMode | null; // `mode` in the address, if any
   urlDay?: string | null; // `day` in the address, if any
   hrefs: CalendarHrefs;
-  /** The page title and the Mine / Group switch, rendered by the page and placed on the title line. */
-  heading: React.ReactNode;
+  /** An optional title the page renders, placed on the title line before the week controls. */
+  heading?: React.ReactNode;
   /**
    * "confirmedOnly" is the Plans page's week of confirmed plans: no free tiles, no proposed plans, no
    * controls, no Week / Day switch, and plain day headers.
@@ -145,7 +145,7 @@ export function GroupCalendar({
     <div className="space-y-4">
       {/* Title line. Desktop: heading, Week / Day, then the arrows at the right. Phones: heading, then Week / Day and the arrows on one line. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
-        <div className="shrink-0">{heading}</div>
+        {heading && <div className="shrink-0">{heading}</div>}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:flex-1 lg:flex-nowrap">
           {only ? <span /> : <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />}
           <Nav
