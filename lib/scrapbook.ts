@@ -1,5 +1,5 @@
 // Scrapbook rules that need no database: paging cursor, month headings, the date-and-place line.
-import { fmtDateKey } from "@/lib/time";
+import { fmtDateKey, ptDateKey } from "@/lib/time";
 
 export const SCRAPBOOK_PAGE = 10;
 
@@ -58,6 +58,15 @@ export function groupByMonth<T extends { happenedOn: string }>(entries: T[]): Mo
   }
   return groups;
 }
+
+/** The month heading text: "November", or "October 2025" when it is not the current year. */
+export function monthHeading(key: string, now = new Date()): string {
+  const sameYear = key.slice(0, 4) === ptDateKey(now).slice(0, 4);
+  return fmtDateKey(`${key.slice(0, 7)}-01`, sameYear ? "MMMM" : "MMMM yyyy");
+}
+
+/** A first name for a signature: the first word of the display name. */
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
 /** "42 adventures", "1 adventure". */
 export const adventureCount = (n: number) => `${n.toLocaleString()} ${n === 1 ? "adventure" : "adventures"}`;
