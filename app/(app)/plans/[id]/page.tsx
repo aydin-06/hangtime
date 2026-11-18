@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ChevronLeft, MapPin, Mountain } from "lucide-react";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { MiniMap } from "@/components/plans/MiniMap";
+import { NewPlaceCard } from "@/components/plans/NewPlaceCard";
 import { PlanActions } from "@/components/plans/PlanActions";
 import { StatusBadge } from "@/components/plans/PlanCard";
 import { RsvpButtons } from "@/components/plans/RsvpButtons";
@@ -23,6 +25,8 @@ import {
 import { serializeAvailability } from "@/lib/availability-serial";
 import { publicEnv } from "@/lib/env";
 import { rankPlacesForPeople } from "@/lib/geo";
+import { searchPlaces } from "@/lib/geocode";
+import { needsPlacePrompt, withMiles } from "@/lib/plan-place";
 import { planToFormInitial } from "@/lib/plans";
 import { fmtRange } from "@/lib/time";
 import { buildPlanMessage } from "@/lib/whatsapp";
@@ -40,6 +44,22 @@ export function generateMetadata(): Metadata {
       description: "Open the link to see the plan and RSVP.",
     },
   };
+}
+
+/**
+ * The "Add {place} to the map?" card, for the plan's creator on a confirmed plan with a typed-in location. The
+ * search runs here on the server, inside a Suspense boundary so the page never waits for it; if it fails or
+ * finds nothing, nothing is shown.
+ */
+async function NewPlaceCardLoader({ planId, location, map }: { planId: string; location: string; map: { center: { lat: number; lng: number }; zoom: number } }) {
+  let matches: ReturnType<typeof withMiles> = [];
+  try {
+    matches = withMiles(await searchPlaces(location, map.center), map.center);
+  } catch {
+    return null;
+  }
+  if (matches.length === 0) return null;
+  return <NewPlaceCard planId={planId} location={location} matches={matches} map={map} />;
 }
 
 export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
@@ -152,7 +172,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           </h1>
           <p className="text-[0.95rem] font-medium">{fmtRange(starts, ends)}</p>
           <p className="text-sm text-muted-foreground">
-            {where}
+            {place ? (
+              <Link href={`/map?place=${place.id}`} className="font-semibold text-cypress underline underline-offset-4">
+                {where}
+              </Link>
+            ) : (
+              where
+            )}
             {walk && walk.counted > 0 && ` · about ${walk.avgWalk} min average walk`}
           </p>
           {trip && (
@@ -172,6 +198,16 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             </Link>
           )}
         </header>
+
+        {needsPlacePrompt(plan, userId) && plan.custom_location && (
+          <Suspense fallback={null}>
+            <NewPlaceCardLoader
+              planId={plan.id}
+              location={plan.custom_location.trim()}
+              map={{ center: { lat: mapGroup.center_lat, lng: mapGroup.center_lng }, zoom: mapGroup.default_zoom }}
+            />
+          </Suspense>
+        )}
 
         {plan.description && <p className="text-[0.95rem] leading-relaxed">{plan.description}</p>}
 

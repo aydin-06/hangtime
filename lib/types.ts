@@ -69,6 +69,7 @@ export type Plan = {
   trip_id: string | null; // set when the plan is a meeting about a trip
   color: string; // a key of PLAN_COLORS
   home_user_id: string | null; // set when the plan is held at a member's home pin
+  place_prompt_done_at?: string | null; // set when the creator added the typed-in place or said "Don't add it"
 };
 
 /** A plan as the group calendar draws it. */

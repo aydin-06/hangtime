@@ -12,9 +12,9 @@ import { getWallPage } from "@/lib/wall/data";
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
-  const { profile } = await requireMember("/");
+  const { profile, userId } = await requireMember("/");
   const [group, plans, trips, wall] = await Promise.all([getGroup(), getPlans(), getTrips(), getWallPage(0)]);
-  const cards = buildComingUp(plans, trips);
+  const cards = buildComingUp(plans, trips, new Date(), userId);
 
   return (
     <div className="space-y-5 lg:space-y-6">
