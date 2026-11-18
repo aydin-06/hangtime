@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adventureCount, afterCursorFilter, appendUnique, encodeCursor, entryTag, groupByMonth, parseCursor } from "@/lib/scrapbook";
+import { adventureCount, afterCursorFilter, appendUnique, encodeCursor, entryTag, firstName, groupByMonth, monthHeading, parseCursor } from "@/lib/scrapbook";
 
 const ID = "5c6e3473-d651-4ccd-94c3-69a274a8fa7f";
 const STAMP = "2026-11-15T20:00:00.123456+00:00";
@@ -64,5 +64,22 @@ describe("labels", () => {
   });
   it("never shows a post twice when pages overlap", () => {
     expect(appendUnique([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }]).map((x) => x.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("month headings", () => {
+  const now = new Date("2026-11-17T12:00:00Z");
+  it("shows just the month for this year", () => expect(monthHeading("2026-03", now)).toBe("March"));
+  it("adds the year for other years", () => {
+    expect(monthHeading("2025-10", now)).toBe("October 2025");
+    expect(monthHeading("2027-01", now)).toBe("January 2027");
+  });
+});
+
+describe("firstName", () => {
+  it("takes the first word", () => {
+    expect(firstName("Jo Rivera")).toBe("Jo");
+    expect(firstName("  Always Aroused Aydin ")).toBe("Always");
+    expect(firstName("Maya")).toBe("Maya");
   });
 });
