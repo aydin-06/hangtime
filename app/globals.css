@@ -239,3 +239,36 @@
   font-family: var(--font-caveat), "Caveat", cursive;
   font-weight: 600;
 }
+
+/* Scrapbook clusters (1b). Same handwriting and tape as the Home wall; the wall's own classes are untouched. */
+.scrap-hand {
+  font-family: var(--font-caveat), "Caveat", cursive;
+  font-weight: 600;
+}
+.scrap-piece {
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 150ms ease-out;
+}
+a.scrap-piece:hover,
+a.scrap-piece:focus-visible {
+  transform: rotate(var(--tilt, 0deg)) translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrap-piece {
+    transition: none;
+  }
+  a.scrap-piece:hover,
+  a.scrap-piece:focus-visible {
+    transform: rotate(var(--tilt, 0deg));
+  }
+}
+.scrap-frame-shadow {
+  box-shadow: 0 6px 18px rgba(30, 42, 38, 0.22);
+}
+.scrap-note-shadow {
+  box-shadow: 0 4px 12px rgba(30, 42, 38, 0.18);
+}
+/* A lined index card body: pale blue rules every 22 px, matching the 22 px line height of the text on it. */
+.scrap-lines {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 21px, rgba(75, 123, 181, 0.22) 21px, rgba(75, 123, 181, 0.22) 22px);
+}

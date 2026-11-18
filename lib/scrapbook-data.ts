@@ -14,7 +14,7 @@ export type ScrapbookEntry = {
   createdBy: string;
   trip: { slug: string; name: string } | null;
   people: string[]; // member ids
-  media: { id: string; kind: "image" | "video"; url: string | null; thumbUrl: string | null }[];
+  media: { id: string; kind: "image" | "video"; url: string | null; thumbUrl: string | null; width: number | null; height: number | null }[];
 };
 
 export type ScrapbookPage = { entries: ScrapbookEntry[]; next: string | null };
@@ -28,7 +28,7 @@ type Row = {
   created_at: string;
   created_by: string;
   trip_id: string | null;
-  post_media: { id: string; kind: "image" | "video"; storage_path: string; thumb_path: string | null }[];
+  post_media: { id: string; kind: "image" | "video"; storage_path: string; thumb_path: string | null; width: number | null; height: number | null }[];
   post_people: { user_id: string }[];
 };
 
@@ -57,7 +57,7 @@ export async function getScrapbookPage(cursor: Cursor | null, tripId: string | n
   let q = supabase
     .from("posts")
     .select(
-      "id, title, body, happened_on, location_text, created_at, created_by, trip_id, post_media(id, kind, storage_path, thumb_path), post_people(user_id)",
+      "id, title, body, happened_on, location_text, created_at, created_by, trip_id, post_media(id, kind, storage_path, thumb_path, width, height), post_people(user_id)",
     )
     .eq("hidden", false)
     .order("happened_on", { ascending: false })
@@ -93,9 +93,9 @@ export async function getScrapbookPage(cursor: Cursor | null, tripId: string | n
       media: r.post_media.map((m) => {
         if (m.kind === "image") {
           const url = signed[m.thumb_path ?? m.storage_path] ?? null;
-          return { id: m.id, kind: "image", url, thumbUrl: url };
+          return { id: m.id, kind: "image", url, thumbUrl: url, width: m.width, height: m.height };
         }
-        return { id: m.id, kind: "video", url: signed[m.storage_path] ?? null, thumbUrl: m.thumb_path ? (signed[m.thumb_path] ?? null) : null };
+        return { id: m.id, kind: "video", url: signed[m.storage_path] ?? null, thumbUrl: m.thumb_path ? (signed[m.thumb_path] ?? null) : null, width: m.width, height: m.height };
       }),
     };
   });
