@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { memberAction } from "@/lib/auth";
 import { PLAN_COLOR_KEYS } from "@/lib/colors";
+import { MONTH_RE, monthRange, planDays } from "@/lib/month-grid";
 
 const planSchema = z
   .object({
@@ -104,5 +105,25 @@ export async function setRsvp(planId: string, response: "in" | "maybe" | "out") 
     );
     if (error) throw error;
     revalidatePath("/", "layout");
+  });
+}
+
+/**
+ * For the date picker's dots: one entry per Pacific day in the month that has a plan which isn't cancelled
+ * (starting that month), with the colour key of the earliest one.
+ */
+export async function getPlanDays(month: string) {
+  return memberAction(async ({ supabase }) => {
+    const m = z.string().regex(MONTH_RE).parse(month);
+    const { from, to } = monthRange(m);
+    const { data, error } = await supabase
+      .from("plans")
+      .select("starts_at, color, status")
+      .neq("status", "cancelled")
+      .gte("starts_at", from.toISOString())
+      .lt("starts_at", to.toISOString())
+      .order("starts_at", { ascending: true });
+    if (error) throw error;
+    return planDays((data ?? []) as { starts_at: string; color: string; status: string }[]);
   });
 }

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CalendarDayView } from "@/components/availability/CalendarDayView";
 import { FilterChip, MinFreeSlider, PeopleFilter } from "@/components/availability/CalendarControls";
+import { DateJump } from "@/components/availability/DateJump";
 import { CalendarWeekView, type CalendarPerson, type CalendarViewData } from "@/components/availability/CalendarWeekView";
 import { FreeBlockSheet } from "@/components/availability/FreeBlockSheet";
 import { useCalendarPrefs } from "@/components/availability/useCalendarPrefs";
@@ -13,7 +14,7 @@ import { buildSlots, computeSlotAvailability } from "@/lib/availability";
 import { deserializeAvailability, type SerializedAvailability } from "@/lib/availability-serial";
 import { effectiveMinFree, everythingHidden, visiblePlansFor, type CalendarMode } from "@/lib/calendar-prefs";
 import { layoutPlans, mergeFreeBlocks, planIntervals, type FreeBlock } from "@/lib/group-blocks";
-import { addDaysKey, fmtDateKey, fmtWeekRange, ptToDate } from "@/lib/time";
+import { addDaysKey, ptToDate } from "@/lib/time";
 import type { CalendarPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -152,13 +153,22 @@ export function GroupCalendar({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:flex-1 lg:flex-nowrap">
           {only ? <span /> : <ModeSwitch mode={mode} onWeek={showWeek} onDay={() => showDay(day)} />}
           <Nav
-            label={mode === "day" ? fmtDateKey(day, "EEE, MMM d") : fmtWeekRange(weekStart)}
+            picker={
+              <DateJump
+                mode={mode}
+                weekStart={weekStart}
+                day={day}
+                todayKey={todayKey}
+                weekPrefix={hrefs.weekPrefix}
+                dayPrefix={hrefs.dayPrefix}
+                jumpHref={mode === "day" ? hrefs.today : hrefs.thisWeek}
+                jumpLabel={mode === "day" ? "Today" : "This week"}
+              />
+            }
             prevHref={prevHref}
             nextHref={nextHref}
             prevLabel={mode === "day" ? "Previous week, same day" : "Previous week"}
             nextLabel={mode === "day" ? "Next week, same day" : "Next week"}
-            jumpHref={mode === "day" ? hrefs.today : hrefs.thisWeek}
-            jumpLabel={mode === "day" ? "Today" : "This week"}
           />
         </div>
       </div>
@@ -233,23 +243,19 @@ function ModeSwitch({ mode, onWeek, onDay }: { mode: CalendarMode; onWeek: () =>
   );
 }
 
-/** Previous, the range (or the day) with a jump link, next. */
+/** Previous, the date button (with its jump link, in `picker`), next. */
 function Nav({
-  label,
+  picker,
   prevHref,
   nextHref,
   prevLabel,
   nextLabel,
-  jumpHref,
-  jumpLabel,
 }: {
-  label: string;
+  picker: React.ReactNode;
   prevHref: string;
   nextHref: string;
   prevLabel: string;
   nextLabel: string;
-  jumpHref: string;
-  jumpLabel: string;
 }) {
   return (
     <div className="ml-auto flex items-center gap-1.5 lg:gap-2">
@@ -258,12 +264,7 @@ function Nav({
           <ChevronLeft />
         </Link>
       </Button>
-      <div className="min-w-[5.5rem] text-center leading-tight lg:min-w-24">
-        <p className="text-sm font-semibold lg:text-base">{label}</p>
-        <Link href={jumpHref} scroll={false} className="text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
-          {jumpLabel}
-        </Link>
-      </div>
+      {picker}
       <Button asChild variant="outline" size="icon" aria-label={nextLabel}>
         <Link href={nextHref} scroll={false}>
           <ChevronRight />
