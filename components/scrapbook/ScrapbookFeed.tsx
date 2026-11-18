@@ -1,62 +1,28 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MemberAvatar } from "@/components/shell/MemberAvatar";
-import { PostGallery } from "@/components/posts/PostGallery";
+import { PostCluster } from "@/components/scrapbook/PostCluster";
+import { Tape } from "@/components/scrapbook/pieces";
 import { loadScrapbook } from "@/lib/actions/scrapbook";
-import { appendUnique, entryTag, groupByMonth } from "@/lib/scrapbook";
+import { appendUnique, firstName, groupByMonth, monthHeading } from "@/lib/scrapbook";
 import type { ScrapbookEntry } from "@/lib/scrapbook-data";
 
 export type FeedMember = { id: string; name: string; color: string; avatarUrl?: string | null };
 
-function Entry({ e, members }: { e: ScrapbookEntry; members: Map<string, FeedMember> }) {
-  const author = members.get(e.createdBy);
-  const there = e.people.map((id) => members.get(id)).filter((m): m is FeedMember => !!m);
+/** A month's name in handwriting, taped on, tilting one way and then the other down the page. */
+function MonthHeading({ text, flip }: { text: string; flip: boolean }) {
   return (
-    <article className="border-b border-line py-10 first:pt-4">
-      <p className="text-xs font-semibold tracking-[0.06em] text-terracotta-deep">{entryTag(e.happenedOn, e.location)}</p>
-      <h3 className="mt-1 font-display text-[24px] leading-tight">{e.title}</h3>
-
-      {there.length > 0 && (
-        <ul aria-label="Who was there" className="mt-3 flex flex-wrap gap-1.5">
-          {there.map((m) => (
-            <li key={m.id}>
-              <MemberAvatar name={m.name} color={m.color} size={28} src={m.avatarUrl} />
-              <span className="sr-only">{m.name}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {e.media.length > 0 && (
-        <div className="mt-4">
-          <PostGallery title={e.title} items={e.media} />
-        </div>
-      )}
-
-      {e.body && <p className="mt-4 whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{e.body}</p>}
-
-      <footer className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {author && <span>Posted by {author.name}</span>}
-        {e.trip && (
-          <Link
-            href={`/scrapbook?trip=${e.trip.slug}`}
-            className="inline-flex min-h-8 items-center rounded-full bg-sand px-2.5 text-xs font-semibold text-ink no-underline hover:bg-sand/70 hover:text-ink"
-          >
-            {e.trip.name}
-          </Link>
-        )}
-        <Link href={`/posts/${e.id}`} className="inline-flex min-h-11 items-center font-semibold text-cypress underline-offset-4 hover:underline">
-          Open
-        </Link>
-      </footer>
-    </article>
+    <h2 className="relative mb-5 mt-8 flex items-center gap-3">
+      <span className="scrap-hand inline-block text-[44px] leading-none text-cypress" style={{ transform: `rotate(${flip ? 3 : -3}deg)` }}>
+        {text}
+      </span>
+      <Tape className="relative h-[22px] w-[70px] shrink-0" deg={flip ? -8 : 8} />
+    </h2>
   );
 }
 
 /**
- * Every adventure in one long scroll, under month headings (the current heading sticks on phones). Ten
+ * Every adventure in one long scroll, as collage clusters under handwritten month headings. Ten
  * at a time: the next ten load by themselves when the reader nears the end, and "Show older" is there if
  * that doesn't happen.
  */
@@ -77,7 +43,9 @@ export function ScrapbookFeed({
   const [error, setError] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
-  const byId = new Map(members.map((m) => [m.id, m]));
+  const names = new Map(members.map((m) => [m.id, firstName(m.name)]));
+  const now = new Date();
+  const groups = groupByMonth(entries);
 
   const more = useCallback(async () => {
     if (!next || busy.current) return;
@@ -107,14 +75,19 @@ export function ScrapbookFeed({
 
   return (
     <div>
-      {groupByMonth(entries).map((g) => (
-        <section key={g.key} aria-label={g.label}>
-          <h2 className="z-10 bg-paper py-2.5 font-display text-xl text-ink max-lg:sticky max-lg:top-0 max-lg:-mx-5 max-lg:px-5">{g.label}</h2>
-          {g.entries.map((e) => (
-            <Entry key={e.id} e={e} members={byId} />
-          ))}
-        </section>
-      ))}
+      {groups.map((g, gi) => {
+        const start = groups.slice(0, gi).reduce((n, x) => n + x.entries.length, 0);
+        return (
+          <section key={g.key} aria-label={g.label}>
+            <MonthHeading text={monthHeading(g.key, now)} flip={gi % 2 === 1} />
+            <div className="space-y-10">
+              {g.entries.map((e, i) => (
+                <PostCluster key={e.id} entry={e} index={start + i} memberCount={members.length} signedBy={names.get(e.createdBy) || null} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       {next && (
         <div ref={sentinel} className="flex flex-col items-center gap-2 py-8">
@@ -123,9 +96,9 @@ export function ScrapbookFeed({
             type="button"
             onClick={() => void more()}
             disabled={loading}
-            className="inline-flex h-12 items-center rounded-full border border-ink bg-transparent px-6 text-[0.9375rem] font-semibold text-ink transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60"
+            className="scrap-hand inline-flex min-h-11 items-center px-4 text-[24px] leading-none text-muted-foreground underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
           >
-            {loading ? "Loading…" : "Show older"}
+            {loading ? "Loading…" : "Keep scrolling for older adventures"}
           </button>
         </div>
       )}

@@ -21,7 +21,7 @@ export default async function ScrapbookPage({ searchParams }: { searchParams: Se
   const [page, total, members] = await Promise.all([getScrapbookPage(null, tripId), countScrapbook(tripId), getMembers()]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-[720px]">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="page-title">Scrapbook</h1>
@@ -58,7 +58,7 @@ export default async function ScrapbookPage({ searchParams }: { searchParams: Se
           </Link>
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="-mx-5 mt-4 overflow-x-clip bg-sand px-5 pb-12 pt-1 lg:mx-0 lg:rounded-3xl lg:px-8">
           <ScrapbookFeed
             key={trip?.slug ?? "all"}
             initial={page.entries}
