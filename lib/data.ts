@@ -575,10 +575,10 @@ export async function getAllSuggestions(): Promise<Suggestion[]> {
   return (data ?? []) as Suggestion[];
 }
 
-/** Admins: how many suggestions are still New, for the dot on "You" and the inbox link. */
+/** Admins: how many suggestions are New and not yet opened, for the dot on "You" and the inbox link. */
 export async function countNewSuggestions(): Promise<number> {
   const { supabase } = await getSession();
-  const { count } = await supabase.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "new");
+  const { count } = await supabase.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "new").is("seen_at", null);
   return count ?? 0;
 }
 

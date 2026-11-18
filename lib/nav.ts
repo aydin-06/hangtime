@@ -2,21 +2,34 @@
 
 export const SCHEDULER_LINKS = [
   { href: "/scheduler", label: "Overview" },
-  { href: "/plans", label: "Plans" },
-  { href: "/schedule", label: "Schedule" },
+  { href: "/schedule", label: "Plan" }, // the address stays /schedule; only the label is "Plan"
   { href: "/map", label: "Map" },
   { href: "/ask", label: "Ask" },
 ] as const;
 
+/** Every address that belongs to the Scheduler. The bottom bar's Scheduler item is active on all of them. */
+const SCHEDULER_ADDRESSES = ["/scheduler", "/schedule", "/plans", "/map", "/ask"] as const;
+
 /** Exact match or a sub-path. Plain startsWith would make "/schedule" match "/scheduler". */
 export const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
-export const isSchedulerPath = (p: string) => SCHEDULER_LINKS.some((l) => within(p, l.href));
+export const isSchedulerPath = (p: string) => SCHEDULER_ADDRESSES.some((a) => within(p, a));
+
+/**
+ * Whether a section tab is the current one. Overview: /scheduler, and the old /plans address with the plan pages
+ * under it (new plan, plan detail). Plan: exactly /schedule, so My schedule (/schedule/me) does not light it.
+ * Map and Ask: their page and anything below.
+ */
+export function sectionActive(pathname: string, href: string): boolean {
+  if (href === "/scheduler") return pathname === "/scheduler" || within(pathname, "/plans");
+  if (href === "/schedule") return pathname === "/schedule";
+  return within(pathname, href);
+}
 export const isHomePath = (p: string) => p === "/" || within(p, "/posts") || within(p, "/wall");
 
 /**
- * The phone's "Scheduler" title and row of five tabs show only on the five Scheduler pages themselves,
- * not on /plans/new or /plans/[id] (they have their own back buttons).
+ * The phone's "Scheduler" title and row of four tabs show only on the four tab pages themselves, not on
+ * My schedule, /plans/new or /plans/[id] (they have their own back buttons or close X).
  */
 export const showSchedulerTabs = (p: string) => SCHEDULER_LINKS.some((l) => l.href === p);
 
@@ -25,6 +38,9 @@ export const showsAskBar = (p: string) => p === "/scheduler";
 
 /** Plan detail leads with a map banner, so it has no header bar on phones. */
 export const isBannerPage = (p: string) => /^\/plans\/[^/]+$/.test(p) && p !== "/plans/new";
+
+/** My schedule: the header shows the close X there too, and no Scheduler title or tab row. */
+export const isMySchedulePath = (p: string) => within(p, "/schedule/me");
 
 /** The account page and everything under it: the header shows a close X there instead of the avatar. */
 export const isAccountPath = (p: string) => within(p, "/settings");

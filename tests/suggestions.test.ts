@@ -6,6 +6,7 @@ import {
   STATUS_LABEL,
   bodyProblem,
   filterSuggestions,
+  isUnseen,
   quickAction,
   newestFirst,
   statusCounts,
@@ -62,5 +63,13 @@ describe("quick buttons", () => {
       status: "resolved",
       note: "You can already do this from Plans",
     });
+  });
+});
+
+describe("isUnseen", () => {
+  it("is true only for a New suggestion no admin has opened", () => {
+    expect(isUnseen({ status: "new", seen_at: null })).toBe(true);
+    expect(isUnseen({ status: "new", seen_at: "2026-11-17T10:00:00Z" })).toBe(false);
+    expect(isUnseen({ status: "planned", seen_at: null })).toBe(false);
   });
 });

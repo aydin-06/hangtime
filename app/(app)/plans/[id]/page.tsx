@@ -128,8 +128,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
         <Link
-          href="/plans"
-          aria-label="Back to plans"
+          href="/scheduler"
+          aria-label="Back to the overview"
           className="absolute left-3 top-3 z-10 flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-[0_2px_8px_rgba(30,42,38,.18)]"
         >
           <ChevronLeft className="size-6" aria-hidden />

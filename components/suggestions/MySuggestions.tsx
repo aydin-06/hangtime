@@ -33,7 +33,7 @@ export function MySuggestions({ items }: { items: Suggestion[] }) {
       {items.map((s) => (
         <li key={s.id} className="card-surface space-y-2 p-4">
           <div className="flex items-center justify-between gap-3">
-            <StatusChip status={s.status} />
+            <StatusChip status={s.status} seen={!!s.seen_at} />
             <span className="text-xs text-muted-foreground">{fmtDateKey(ptDateKey(new Date(s.created_at)), "MMM d")}</span>
           </div>
           <p className="whitespace-pre-wrap break-words text-[0.9375rem]">{s.body}</p>

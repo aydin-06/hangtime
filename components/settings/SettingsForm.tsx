@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import Link from "next/link";
 import { Home as HomeIcon, LogOut, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CalendarPen } from "@/components/ui/calendar-pen";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
@@ -100,6 +102,11 @@ export function SettingsForm({
           </div>
           <Switch id="share-settings" checked={share} onCheckedChange={toggleShare} />
         </div>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <Link href="/schedule/me">
+            <CalendarPen /> Update my schedule
+          </Link>
+        </Button>
       </section>
 
       <HomePin home={home} onChange={setHomeState} center={mapCenter} zoom={mapZoom} marker={{ name: savedName, color, photoUrl: avatarUrl }} />

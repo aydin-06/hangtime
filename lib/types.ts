@@ -238,4 +238,6 @@ export type Suggestion = {
   created_by: string;
   created_at: string;
   updated_at: string;
+  /** When an admin first opened it in the inbox; null until then. */
+  seen_at: string | null;
 };

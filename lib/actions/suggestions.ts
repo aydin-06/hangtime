@@ -41,6 +41,20 @@ export async function deleteSuggestion(id: string) {
   });
 }
 
+/** Admins: opening the inbox marks every New suggestion as seen (clears the "New" tag and the dot). */
+export async function markSuggestionsSeen() {
+  return memberAction(async (ctx) => {
+    adminOnly(ctx);
+    const { error } = await ctx.supabase
+      .from("suggestions")
+      .update({ seen_at: new Date().toISOString() })
+      .eq("status", "new")
+      .is("seen_at", null);
+    if (error) throw error;
+    refresh();
+  });
+}
+
 const updateSchema = z.object({
   status: z.enum(["new", "planned", "done", "resolved", "declined"]),
   note: z

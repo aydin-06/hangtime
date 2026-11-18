@@ -382,7 +382,7 @@ export function ManualWeekGrid({
       <div className="flex items-center justify-between gap-2">
         {prevHref ? (
           <Button asChild variant="outline" size="icon" aria-label="Previous week">
-            <Link href={prevHref} scroll={false}>
+            <Link href={prevHref} replace scroll={false}>
               <ChevronLeft />
             </Link>
           </Button>
@@ -394,13 +394,13 @@ export function ManualWeekGrid({
         <div className="text-center">
           <p className="text-base font-semibold">{fmtWeekRange(weekStart)}</p>
           {!isCurrentWeek && (
-            <Link href={thisWeekHref} scroll={false} className="text-sm text-cypress underline-offset-4 hover:underline">
+            <Link href={thisWeekHref} replace scroll={false} className="text-sm text-cypress underline-offset-4 hover:underline">
               This week
             </Link>
           )}
         </div>
         <Button asChild variant="outline" size="icon" aria-label="Next week">
-          <Link href={nextHref} scroll={false}>
+          <Link href={nextHref} replace scroll={false}>
             <ChevronRight />
           </Link>
         </Button>
@@ -606,7 +606,7 @@ export function ManualWeekGrid({
               </Button>
               <p className="text-xs text-muted-foreground">
                 To change it for good,{" "}
-                <Link href={weeklyModeHref} className="font-semibold text-cypress underline-offset-4 hover:underline">
+                <Link href={weeklyModeHref} replace className="font-semibold text-cypress underline-offset-4 hover:underline">
                   use weekly mode
                 </Link>
                 .
