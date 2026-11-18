@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTarget, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, nextHistory, showSchedulerTabs, within } from "@/lib/nav";
+import { closeTarget, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, nextHistory, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
 
 describe("path matching", () => {
   it("does not let /schedule match /scheduler", () => {
@@ -66,5 +66,12 @@ describe("My schedule", () => {
   it("still counts as a Scheduler address (the bottom bar's Scheduler item stays active) but shows no tab row", () => {
     expect(isSchedulerPath("/schedule/me")).toBe(true);
     expect(showSchedulerTabs("/schedule/me")).toBe(false);
+  });
+});
+
+describe("Ask pill in the phone bottom bar", () => {
+  it("is part of the bottom bar on the Overview only", () => {
+    expect(showsAskBar("/scheduler")).toBe(true);
+    for (const p of ["/", "/ask", "/plans", "/schedule", "/trips", "/scheduler/x"]) expect(showsAskBar(p)).toBe(false);
   });
 });

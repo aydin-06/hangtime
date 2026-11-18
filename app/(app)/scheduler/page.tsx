@@ -180,7 +180,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <div className="sticky bottom-20 z-10 pt-2 lg:bottom-4">
+      <div className="sticky bottom-4 z-10 hidden pt-2 lg:block">
         <AskInput appName={publicEnv.appName} />
       </div>
     </div>

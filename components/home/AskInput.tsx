@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp, MessageSquare } from "lucide-react";
 
 /** "Ask Hangtime": hands the question to /ask, which sends it on arrival. */
 export function AskInput({ appName }: { appName: string }) {
   const router = useRouter();
+  const id = useId();
   const [text, setText] = useState("");
 
   function submit(e: React.FormEvent) {
@@ -21,11 +22,11 @@ export function AskInput({ appName }: { appName: string }) {
       className="flex h-[52px] items-center gap-2.5 rounded-full border border-line bg-sand pl-[18px] pr-1.5"
     >
       <MessageSquare className="size-5 shrink-0 text-cypress" aria-hidden />
-      <label htmlFor="home-ask" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Ask {appName}
       </label>
       <input
-        id="home-ask"
+        id={id}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={`Ask ${appName} what to do tonight`}
