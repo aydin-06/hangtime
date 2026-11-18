@@ -8,7 +8,7 @@ import { AccountButton } from "./AccountButton";
 import { CloseButton } from "./CloseButton";
 import { SchedulerTabs } from "./SchedulerTabs";
 import { AskInput } from "@/components/home/AskInput";
-import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
+import { SCHEDULER_LINKS, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, KEY_CURRENT, KEY_PREVIOUS, nextHistory, sectionActive, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
 import { SCHEDULER_NAME } from "@/lib/names";
 import type { TripsMenuData } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -110,7 +110,7 @@ export function AppShell({
           {showSchedInSidebar && (
             <ul id="sidebar-scheduler" className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
               {SCHEDULER_LINKS.map((l) => {
-                const active = within(pathname, l.href);
+                const active = sectionActive(pathname, l.href);
                 return (
                   <li key={l.href}>
                     <Link

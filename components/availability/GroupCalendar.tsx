@@ -98,7 +98,7 @@ export function GroupCalendar({
 
   // The same slots the old heatmap used, limited to the selected people, then merged into blocks.
   const blocks = useMemo(() => {
-    if (only) return []; // the Plans page's calendar draws no free time
+    if (only) return []; // the Overview's calendar draws no free time
     const slots = computeSlotAvailability(
       buildSlots(ptToDate(weekStart, 0), ptToDate(addDaysKey(weekStart, 7), 0), { includePast: true, now }),
       deserializeAvailability(data),

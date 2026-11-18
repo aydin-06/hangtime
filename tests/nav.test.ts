@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTarget, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, nextHistory, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
+import { closeTarget, isAccountPath, isBannerPage, isHomePath, isMySchedulePath, isSchedulerPath, nextHistory, SCHEDULER_LINKS, sectionActive, showSchedulerTabs, showsAskBar, within } from "@/lib/nav";
 
 describe("path matching", () => {
   it("does not let /schedule match /scheduler", () => {
@@ -16,11 +16,11 @@ describe("path matching", () => {
 });
 
 describe("Scheduler tabs", () => {
-  it("show on exactly the five Scheduler pages", () => {
-    for (const p of ["/scheduler", "/plans", "/schedule", "/map", "/ask"]) expect(showSchedulerTabs(p)).toBe(true);
+  it("show on exactly the four tab pages", () => {
+    for (const p of ["/scheduler", "/schedule", "/map", "/ask"]) expect(showSchedulerTabs(p)).toBe(true);
   });
-  it("are absent on new plan, plan detail and everything else", () => {
-    for (const p of ["/plans/new", "/plans/5c6e3473", "/", "/trips", "/settings", "/scheduler/x"]) expect(showSchedulerTabs(p)).toBe(false);
+  it("are absent on new plan, plan detail, My schedule and everything else", () => {
+    for (const p of ["/plans/new", "/plans/5c6e3473", "/schedule/me", "/", "/trips", "/settings", "/scheduler/x"]) expect(showSchedulerTabs(p)).toBe(false);
   });
   it("treats plan detail, not new plan, as the banner page", () => {
     expect(isBannerPage("/plans/5c6e3473")).toBe(true);
@@ -73,5 +73,43 @@ describe("Ask pill in the phone bottom bar", () => {
   it("is part of the bottom bar on the Overview only", () => {
     expect(showsAskBar("/scheduler")).toBe(true);
     for (const p of ["/", "/ask", "/plans", "/schedule", "/trips", "/scheduler/x"]) expect(showsAskBar(p)).toBe(false);
+  });
+});
+
+describe("the four Scheduler sections", () => {
+  it("are Overview, Plan, Map and Ask, in that order, at /scheduler, /schedule, /map and /ask", () => {
+    expect(SCHEDULER_LINKS.map((l) => [l.href, l.label])).toEqual([
+      ["/scheduler", "Overview"],
+      ["/schedule", "Plan"],
+      ["/map", "Map"],
+      ["/ask", "Ask"],
+    ]);
+  });
+  it("show the phone tab row on exactly those four addresses", () => {
+    for (const l of SCHEDULER_LINKS) expect(showSchedulerTabs(l.href)).toBe(true);
+    for (const p of ["/plans", "/plans/new", "/plans/abc", "/schedule/me", "/"]) expect(showSchedulerTabs(p)).toBe(false);
+  });
+  it("light Overview on /scheduler and /plans (and the plan pages under it), not on /schedule", () => {
+    for (const p of ["/scheduler", "/plans", "/plans/new", "/plans/abc"]) expect(sectionActive(p, "/scheduler")).toBe(true);
+    expect(sectionActive("/schedule", "/scheduler")).toBe(false);
+    expect(sectionActive("/map", "/scheduler")).toBe(false);
+  });
+  it("light Plan on exactly /schedule, so My schedule does not light it", () => {
+    expect(sectionActive("/schedule", "/schedule")).toBe(true);
+    expect(sectionActive("/schedule/me", "/schedule")).toBe(false);
+    expect(sectionActive("/scheduler", "/schedule")).toBe(false);
+  });
+  it("light Map and Ask on their pages and below", () => {
+    expect(sectionActive("/map", "/map")).toBe(true);
+    expect(sectionActive("/ask", "/ask")).toBe(true);
+    expect(sectionActive("/ask", "/map")).toBe(false);
+  });
+  it("leave no section lit on My schedule, while the Scheduler as a whole stays active", () => {
+    expect(SCHEDULER_LINKS.some((l) => sectionActive("/schedule/me", l.href))).toBe(false);
+    expect(isSchedulerPath("/schedule/me")).toBe(true);
+  });
+  it("keep the Scheduler active on every Scheduler address, including the plan pages", () => {
+    for (const p of ["/scheduler", "/schedule", "/schedule/me", "/plans", "/plans/new", "/plans/abc", "/map", "/ask"]) expect(isSchedulerPath(p)).toBe(true);
+    for (const p of ["/", "/trips", "/scrapbook", "/settings"]) expect(isSchedulerPath(p)).toBe(false);
   });
 });
