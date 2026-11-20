@@ -80,7 +80,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       <Reactions postId={post.id} initial={reactions.get(post.id)!} members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))} meId={userId} />
 
       {post.plan_id && (
-        <Link href={`/plans/${post.plan_id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+        <Link href={`/plans/${post.plan_id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-link underline-offset-4 hover:underline">
           See the plan this came from
         </Link>
       )}

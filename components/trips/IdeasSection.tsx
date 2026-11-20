@@ -143,7 +143,7 @@ export function IdeasSection({
                   </div>
                   {idea.note && <p className="whitespace-pre-wrap text-sm leading-snug">{idea.note}</p>}
                   {link && (
-                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-link underline-offset-4 hover:underline">
                       <ExternalLink className="size-3.5 shrink-0" aria-hidden /> {link.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)}
                     </a>
                   )}

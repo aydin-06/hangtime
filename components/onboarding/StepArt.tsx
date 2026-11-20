@@ -129,7 +129,7 @@ function pick(id: HowTo["id"], step: number): React.ReactNode {
             <span className="size-2.5 rounded-full bg-white" />
           </span>
         </div>
-        <Ring className="block text-center font-semibold text-cypress">Share Link…</Ring>
+        <Ring className="block text-center font-semibold text-link">Share Link…</Ring>
       </div>
     );
   return null;

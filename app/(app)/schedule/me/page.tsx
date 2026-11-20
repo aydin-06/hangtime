@@ -60,7 +60,7 @@ export default async function MySchedulePage({ searchParams }: { searchParams: S
           <p>Have a calendar already? Paste link or Upload file will fill this in for you.</p>
           <p>
             Have a screenshot of your schedule?{" "}
-            <Link href={meHref({ tab: "screenshot" })} replace className="font-semibold text-cypress underline-offset-4 hover:underline">
+            <Link href={meHref({ tab: "screenshot" })} replace className="font-semibold text-link underline-offset-4 hover:underline">
               Read it in
             </Link>
           </p>

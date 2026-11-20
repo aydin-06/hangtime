@@ -43,7 +43,7 @@ export default async function PickCalendarPage() {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 font-semibold">
                   {r.name}
-                  {r.best && <span className="rounded-full bg-[#DCE8DF] px-2 py-0.5 text-[0.6875rem] font-bold text-cypress">Best</span>}
+                  {r.best && <span className="rounded-full bg-[#DCE8DF] px-2 py-0.5 text-[0.6875rem] font-bold text-link">Best</span>}
                 </span>
                 <span className="block text-[0.8125rem] text-muted-foreground">{r.line}</span>
               </span>

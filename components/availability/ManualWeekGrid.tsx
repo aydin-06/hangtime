@@ -394,7 +394,7 @@ export function ManualWeekGrid({
         <div className="text-center">
           <p className="text-base font-semibold">{fmtWeekRange(weekStart)}</p>
           {!isCurrentWeek && (
-            <Link href={thisWeekHref} replace scroll={false} className="text-sm text-cypress underline-offset-4 hover:underline">
+            <Link href={thisWeekHref} replace scroll={false} className="text-sm text-link underline-offset-4 hover:underline">
               This week
             </Link>
           )}
@@ -606,7 +606,7 @@ export function ManualWeekGrid({
               </Button>
               <p className="text-xs text-muted-foreground">
                 To change it for good,{" "}
-                <Link href={weeklyModeHref} replace className="font-semibold text-cypress underline-offset-4 hover:underline">
+                <Link href={weeklyModeHref} replace className="font-semibold text-link underline-offset-4 hover:underline">
                   use weekly mode
                 </Link>
                 .
@@ -718,7 +718,7 @@ function TimeFields({
       </div>
       {overnight && !("error" in range) && (
         <p className="flex items-center gap-1.5 text-sm text-ink">
-          <Moon className="size-4 text-cypress" aria-hidden /> Overnight: ends {describeEnd(range.end)}
+          <Moon className="size-4 text-link" aria-hidden /> Overnight: ends {describeEnd(range.end)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

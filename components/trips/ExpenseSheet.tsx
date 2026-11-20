@@ -214,7 +214,7 @@ function ExpenseForm({ expense, tripId, currency, members, goingIds, meId, trip,
         <div className="space-y-1.5">{main.map(person)}</div>
         {others.length > 0 && (
           <details className="group rounded-xl">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-cypress">Add someone who isn&apos;t going</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">Add someone who isn&apos;t going</summary>
             <div className="space-y-1.5 pt-1">{others.map(person)}</div>
           </details>
         )}

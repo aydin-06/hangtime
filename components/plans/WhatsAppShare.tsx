@@ -43,7 +43,7 @@ export function WhatsAppShare({
       >
         <Send className="size-5" aria-hidden /> Send to WhatsApp
       </a>
-      <Button type="button" variant="ghost" onClick={copy} className="text-cypress">
+      <Button type="button" variant="ghost" onClick={copy} className="text-link">
         {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy message"}
       </Button>
       {showPreview && (

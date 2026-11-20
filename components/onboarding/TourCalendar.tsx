@@ -137,15 +137,15 @@ export function TourCalendar({
               return (
                 <span
                   key={i}
-                  className={cn("absolute z-10 overflow-hidden rounded-[4px] p-[2px] text-[6px] font-bold leading-[1.1]", p.proposed ? "border border-dashed" : "text-white shadow-[0_2px_5px_rgba(30,42,38,.35)]")}
+                  className={cn("absolute z-10 overflow-hidden rounded-[4px] p-[2px] text-[6px] font-bold leading-[1.1]", p.proposed ? "border border-dashed border-ink" : "border border-ink shadow-[1px_1px_0_var(--ink)]")}
                   style={{
                     left: `calc(${(p.d / 7) * 100}% + 1px)`,
                     width: `calc(${100 / 7}% - 2px)`,
                     top: pct(p.s),
                     height: `calc(${pct(p.e)} - ${pct(p.s)})`,
                     ...(p.proposed
-                      ? { borderColor: c.solid, color: c.ink, background: "repeating-linear-gradient(135deg,#fff,#fff 3px,#EFE6F4 3px,#EFE6F4 5px)" }
-                      : { background: c.solid }),
+                      ? { color: "var(--ink)", background: "repeating-linear-gradient(45deg, rgba(255,201,60,.35) 0 2px, transparent 2px 6px), var(--surface)" }
+                      : { background: c.solid, color: c.onSolid }),
                   }}
                 >
                   {p.title}

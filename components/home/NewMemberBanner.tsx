@@ -50,7 +50,7 @@ export function NewMemberBanner() {
         <Link
           href="/schedule/me"
           onClick={dismiss}
-          className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline"
+          className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
         >
           Set up my schedule
         </Link>

@@ -21,7 +21,7 @@ export function AskInput({ appName }: { appName: string }) {
       onSubmit={submit}
       className="flex h-[52px] items-center gap-2.5 rounded-full border border-line bg-sand pl-[18px] pr-1.5"
     >
-      <MessageSquare className="size-5 shrink-0 text-cypress" aria-hidden />
+      <MessageSquare className="size-5 shrink-0 text-link" aria-hidden />
       <label htmlFor={id} className="sr-only">
         Ask {appName}
       </label>

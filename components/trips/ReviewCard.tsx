@@ -28,7 +28,7 @@ export function ReviewCard({ requestId, proposer, when, view }: { requestId: str
   if (done) {
     return (
       <li className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] px-4 py-3 text-sm text-muted-foreground" role="status">
-        <span className={done === "approved" ? "font-semibold text-cypress" : "font-semibold text-danger"}>{done === "approved" ? "Approved" : "Rejected"}</span> · {view.heading}
+        <span className={done === "approved" ? "font-semibold text-link" : "font-semibold text-danger"}>{done === "approved" ? "Approved" : "Rejected"}</span> · {view.heading}
       </li>
     );
   }

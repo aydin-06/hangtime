@@ -6,20 +6,22 @@ import { cn } from "@/lib/utils";
 /** A small sample of how a plan looks on the calendar in this colour: confirmed is solid, proposed is dashed. */
 export function PlanColorSamples({ color }: { color: string }) {
   const c = planColor(color);
-  const shadow = "0 6px 14px rgba(30,42,38,.2)";
+  // The same look as on the calendar: an ink outline and a flat offset shadow; proposed plans are hatched.
+  const shadow = "2px 2px 0 var(--ink)";
+  const hatch = "repeating-linear-gradient(45deg, rgba(255,201,60,.35) 0 2px, transparent 2px 8px), var(--surface)";
   return (
     <div className="flex gap-3" aria-hidden>
       <div className="flex-1 space-y-1">
-        <div className="rounded-[9px] p-2 text-white" style={{ background: c.solid, boxShadow: shadow }}>
+        <div className="rounded-[9px] border-[1.5px] border-ink p-2" style={{ background: c.solid, color: c.onSolid, boxShadow: shadow }}>
           <p className="truncate text-[13px] font-semibold leading-[18px]">Your plan</p>
           <p className="truncate text-[11px] leading-[15px]">7:00 to 9:00 PM</p>
         </div>
         <p className="text-center text-xs text-muted-foreground">Confirmed</p>
       </div>
       <div className="flex-1 space-y-1">
-        <div className="rounded-[9px] border-[2.5px] border-dashed bg-white p-2" style={{ borderColor: c.solid, color: c.ink, boxShadow: shadow }}>
+        <div className="rounded-[9px] border-[1.5px] border-dashed border-ink p-2 text-ink" style={{ background: hatch, boxShadow: shadow }}>
           <p className="truncate text-[13px] font-semibold leading-[18px]">Your plan</p>
-          <span className="inline-block rounded-full px-2 py-px text-[10px] font-semibold leading-[1.35] text-white" style={{ background: c.solid }}>
+          <span className="inline-block rounded-full px-2 py-px text-[10px] font-semibold leading-[1.35]" style={{ background: c.solid, color: c.onSolid }}>
             Needs 2 more
           </span>
         </div>

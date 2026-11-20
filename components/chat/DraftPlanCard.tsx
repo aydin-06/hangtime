@@ -101,7 +101,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
 
         {posted ? (
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-cypress">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-link">
               <Check className="size-4" aria-hidden /> Posted
             </span>
             <Button type="button" variant="outline" size="sm" onClick={() => setSheetOpen(true)}>
@@ -109,7 +109,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
             </Button>
             <Link
               href={`/plans/${posted.id}`}
-              className="text-sm font-semibold text-cypress underline-offset-4 hover:underline"
+              className="text-sm font-semibold text-link underline-offset-4 hover:underline"
             >
               View plan
             </Link>

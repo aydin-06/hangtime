@@ -27,7 +27,7 @@ export function WelcomeShell({ appName, children }: { appName: string; children:
             ) : (
               <span />
             )}
-            <span className="text-center font-display text-xl text-cypress">{appName}</span>
+            <span className="text-center font-display text-xl text-link">{appName}</span>
             {step.skip ? (
               <Link href={step.skip} className="-mr-2 flex min-h-11 items-center justify-end px-2 text-sm font-semibold text-muted-foreground hover:text-ink">
                 Skip

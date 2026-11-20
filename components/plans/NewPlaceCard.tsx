@@ -164,7 +164,7 @@ export function NewPlaceCard({
             >
               Use this one
             </Button>
-            <Button type="button" variant="ghost" className="h-11 w-full text-cypress" onClick={() => setStep("pin")}>
+            <Button type="button" variant="ghost" className="h-11 w-full text-link" onClick={() => setStep("pin")}>
               None of these, I&apos;ll drop a pin
             </Button>
           </div>

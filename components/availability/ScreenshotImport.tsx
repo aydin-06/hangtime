@@ -334,7 +334,7 @@ export function ScreenshotImport({
             dragging ? "border-cypress bg-sand" : "border-line bg-surface",
           )}
         >
-          <ImageUp className="size-8 text-cypress" aria-hidden />
+          <ImageUp className="size-8 text-link" aria-hidden />
           <Button type="button" size="lg" onClick={() => input.current?.click()}>
             Choose a screenshot
           </Button>

@@ -161,7 +161,8 @@ export function CostsSection({
             <ul className="space-y-2">
               {transfers.map((t) => (
                 <li key={`${t.from}-${t.to}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-sand px-3 py-2.5">
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                  {/* The names get a full line, so a long name never squeezes the amount or the button. */}
+                  <span className="flex w-full items-center gap-2">
                     {face(t.from)}
                     <span className="min-w-0 font-semibold">
                       {names[t.from] ?? "Someone"} pays {names[t.to] ?? "someone"}
@@ -169,7 +170,7 @@ export function CostsSection({
                     </span>
                     {face(t.to)}
                   </span>
-                  <span className="font-display text-lg font-semibold">{formatMoney(t.cents, currency)}</span>
+                  <span className="flex-1 font-display text-lg font-semibold">{formatMoney(t.cents, currency)}</span>
                   {canMarkPaid(t, meId, planner) && (
                     <Button type="button" variant="outline" size="sm" className="h-11 rounded-full px-4" onClick={() => setPaying(t)}>
                       Mark paid
@@ -263,7 +264,7 @@ function ExpenseTicket({ expense, currency, meId, names, onOpen }: { expense: Ex
       <span aria-hidden className="my-1.5 w-0 border-l-2 border-dashed border-ink" />
       <span className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3">
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block truncate font-display text-lg font-semibold leading-tight">{expense.description}</span>
+          <span className="line-clamp-2 break-words font-display text-lg font-semibold leading-tight">{expense.description}</span>
           <span className="block text-[0.8125rem] font-semibold text-muted-foreground">
             {names[expense.paidBy] ?? "Someone"} paid {formatMoney(expense.amountCents, currency)} · split {expense.shares.length} {expense.shares.length === 1 ? "way" : "ways"}
           </span>

@@ -14,6 +14,7 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-cypress: var(--cypress);
+  --color-link: var(--link);
   --color-terracotta: var(--terracotta);
   --color-on-coral: var(--on-coral);
   --color-terracotta-deep: var(--terracotta-deep);
@@ -88,6 +89,8 @@
   --ink: #0e3b4a;
   /* Sea teal: primary buttons, links, free time */
   --cypress: #0c7c8d;
+  /* Sea teal for small text and links: a shade deeper, so it clears 4.5:1 on sand too (plain teal is 4.0:1 there) */
+  --link: #0a6b7a;
   /* Coral: accents, today, the button shadow. Never put white text on it; use ink. */
   --terracotta: #ff6b4a;
   /* Text on coral: deep sea a shade darker, so small text clears 4.5:1 (plain deep sea is 4.28:1) */

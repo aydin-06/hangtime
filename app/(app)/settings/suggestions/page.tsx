@@ -19,7 +19,7 @@ export default async function SuggestionsInboxPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link href="/settings" className="inline-flex items-center gap-1 text-sm text-cypress underline-offset-4 hover:underline">
+        <Link href="/settings" className="inline-flex items-center gap-1 text-sm text-link underline-offset-4 hover:underline">
           <ChevronLeft className="size-4" aria-hidden /> Settings
         </Link>
         <h1 className="page-title mt-1">Suggestions inbox</h1>

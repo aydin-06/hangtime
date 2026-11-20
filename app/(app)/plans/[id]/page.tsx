@@ -132,7 +132,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="mx-auto max-w-2xl">
       {/* Map banner */}
-      <div className="relative -mx-5 h-[150px] overflow-hidden bg-sand lg:mx-0 lg:rounded-2xl">
+      <div className="relative -mx-5 h-[150px] overflow-hidden border-b-2 border-ink bg-sand lg:mx-0 lg:rounded-[14px] lg:border-2 lg:shadow-[0_3px_0_var(--line)]">
         {place ? (
           <MiniMap lat={place.lat} lng={place.lng} category={place.category} name={place.name} />
         ) : homePin ? (
@@ -151,7 +151,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         <Link
           href="/scheduler"
           aria-label="Back to the overview"
-          className="absolute left-3 top-3 z-10 flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-[0_2px_8px_rgba(30,42,38,.18)]"
+          className="absolute left-3 top-3 z-10 flex size-11 items-center justify-center rounded-full border-2 border-ink bg-surface text-ink"
         >
           <ChevronLeft className="size-6" aria-hidden />
         </Link>
@@ -174,7 +174,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           <p className="text-[0.95rem] font-medium">{fmtRange(starts, ends)}</p>
           <p className="text-sm text-muted-foreground">
             {place ? (
-              <Link href={`/map?place=${place.id}`} className="font-semibold text-cypress underline underline-offset-4">
+              <Link href={`/map?place=${place.id}`} className="font-semibold text-link underline underline-offset-4">
                 {where}
               </Link>
             ) : (
@@ -193,7 +193,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           {place && (
             <Link
               href={`/map?place=${place.id}`}
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
             >
               Open on map
             </Link>

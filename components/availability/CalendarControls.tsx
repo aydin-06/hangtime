@@ -45,7 +45,7 @@ export function FilterChip({
   );
 }
 
-/** The fewest people who must be free for a tile to show in green. */
+/** The fewest people who must be free for a tile to show in teal. */
 export function MinFreeSlider({
   value,
   max,
@@ -110,7 +110,7 @@ export function PeopleFilter({
       <PopoverContent align="end" className="max-h-[70dvh] w-64 overflow-y-auto p-2">
         <div className="flex items-center justify-between px-2 pb-1">
           <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Limit to</p>
-          <button type="button" onClick={onClear} disabled={!limited} className="min-h-8 text-xs font-semibold text-cypress disabled:opacity-40">
+          <button type="button" onClick={onClear} disabled={!limited} className="min-h-8 text-xs font-semibold text-link disabled:opacity-40">
             Everyone
           </button>
         </div>
@@ -127,7 +127,7 @@ export function PeopleFilter({
                 >
                   <MemberAvatar name={m.name} color={m.color} size={28} src={m.avatarUrl} />
                   <span className="flex-1 truncate">{m.name}</span>
-                  {on && <Check className="size-4 text-cypress" aria-hidden />}
+                  {on && <Check className="size-4 text-link" aria-hidden />}
                 </button>
               </li>
             );

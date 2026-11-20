@@ -42,7 +42,7 @@ export default async function DonePage() {
       <ul className="mt-4 space-y-2.5">
         {items.map((i) => (
           <li key={i.label} className="flex items-center gap-3 text-[0.9375rem]">
-            <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", i.done ? "bg-[#DCE8DF] text-cypress" : "bg-sand")}>
+            <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", i.done ? "bg-[#DCE8DF] text-link" : "bg-sand")}>
               {i.done && <Check className="size-3.5" />}
             </span>
             <span>

@@ -201,7 +201,7 @@ export function CalendarWeekView({
         {emptyState && (
           <div className="pointer-events-none absolute inset-x-0 top-1/3 flex flex-col items-center gap-1 px-6 text-center">
             <p className="text-sm font-medium text-muted-foreground">{emptyState.message}</p>
-            <Link href={emptyState.href} className="pointer-events-auto inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+            <Link href={emptyState.href} className="pointer-events-auto inline-flex min-h-11 items-center text-sm font-semibold text-link underline-offset-4 hover:underline">
               {emptyState.label}
             </Link>
           </div>

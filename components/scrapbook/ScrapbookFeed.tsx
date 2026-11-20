@@ -13,7 +13,7 @@ export type FeedMember = { id: string; name: string; color: string; avatarUrl?: 
 function MonthHeading({ text, flip }: { text: string; flip: boolean }) {
   return (
     <h2 className="relative mb-5 mt-8 flex items-center gap-3">
-      <span className="scrap-hand inline-block text-[44px] leading-none text-cypress" style={{ transform: `rotate(${flip ? 3 : -3}deg)` }}>
+      <span className="scrap-hand inline-block text-[44px] leading-none text-link" style={{ transform: `rotate(${flip ? 3 : -3}deg)` }}>
         {text}
       </span>
       <Tape className="relative h-[22px] w-[70px] shrink-0" deg={flip ? -8 : 8} />

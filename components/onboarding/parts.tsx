@@ -15,4 +15,4 @@ export function WelcomeHeading({ title, help, className }: { title: string; help
 export const WELCOME_PRIMARY = buttonVariants({ size: "lg", className: "h-[52px] w-full px-6 text-base text-white no-underline hover:text-white" });
 /** The text button under it. */
 export const WELCOME_TEXT_BUTTON =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold text-cypress no-underline hover:underline underline-offset-4";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold text-link no-underline hover:underline underline-offset-4";

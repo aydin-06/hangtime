@@ -136,7 +136,7 @@ export function DateJump({
             <span>{shown}</span>
             <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
           </PopoverTrigger>
-          <Link href={jumpHref} scroll={false} className="-mt-1 text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
+          <Link href={jumpHref} scroll={false} className="-mt-1 text-xs text-link underline-offset-4 hover:underline lg:text-sm">
             {jumpLabel}
           </Link>
         </div>
@@ -232,7 +232,7 @@ export function DateJump({
           <button
             type="button"
             onClick={() => go(jumpHref)}
-            className="min-h-11 rounded-full bg-sand px-3.5 text-sm font-semibold text-cypress transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-cypress focus-visible:outline-none"
+            className="min-h-11 rounded-full bg-sand px-3.5 text-sm font-semibold text-link transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-cypress focus-visible:outline-none"
           >
             {jumpLabel}
           </button>

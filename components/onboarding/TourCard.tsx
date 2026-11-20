@@ -7,7 +7,7 @@ const FACE_COLORS = ["#FF6B4A", "#6C8F3C", "#4B7BB5", "#C2577A", "#5FA39A", "#A6
 const RING = "ring-[3px] ring-sun ring-offset-1 ring-offset-white";
 
 const POINTS = [
-  { n: 1, title: "Green is free time.", text: "The darker it is, the more of you are free." },
+  { n: 1, title: "Teal is free time.", text: "The darker it is, the more of you are free." },
   { n: 2, title: "Faces show who.", text: "Tap a block to see everyone who's free." },
   { n: 3, title: "Solid colour is a plan.", text: "Enough people are in, so it's on. Tap to join." },
   { n: 4, title: "Dashed is an idea.", text: "A proposed plan waiting for people to say they're in." },
@@ -31,7 +31,7 @@ export function TourCard({ n }: { n: 1 | 2 | 3 }) {
         <>
           <WelcomeHeading title="How the calendar works" help="This is everyone's week on one screen." />
           <div className="mt-4">
-            <div role="img" aria-label="A sample week on the Plan tab. Free time is shaded green, darker when more people are free, with faces of who is free. A solid-coloured block is a plan that is on, and a dashed block is a proposed plan.">
+            <div role="img" aria-label="A sample week on the Plan tab. Free time is shaded teal, darker when more people are free, with faces of who is free. A solid-coloured block is a plan that is on, and a dashed block is a proposed plan.">
               <TourCalendar
                 markers={[
                   { n: 1, d: 4, at: 780 },
@@ -65,12 +65,12 @@ export function TourCard({ n }: { n: 1 | 2 | 3 }) {
             title="Make a plan: tap open time"
             help={
               <>
-                See a green block that works? Tap it, then <b className="text-ink">Plan something here</b>. The day, time and who&apos;s free are filled in for you.
+                See a teal block that works? Tap it, then <b className="text-ink">Plan something here</b>. The day, time and who&apos;s free are filled in for you.
               </>
             }
           />
           <div className="mt-4">
-            <div role="img" aria-label="The Plan tab dimmed, with one green free block ringed in yellow. A sheet at the bottom reads Thursday, 3 to 5 PM, 6 of 10 free, with their faces and a Plan something here button.">
+            <div role="img" aria-label="The Plan tab dimmed, with one teal free block ringed in yellow. A sheet at the bottom reads Thursday, 3 to 5 PM, 6 of 10 free, with their faces and a Plan something here button.">
               <TourCalendar dim className="min-h-[370px]" ringFree={{ d: 3, s: 900, e: 1020 }}>
                 <div className="absolute inset-x-2 bottom-2 z-30 space-y-2 rounded-2xl bg-white p-3 shadow-[0_-4px_16px_rgba(30,42,38,.2)]">
                   <span className="mx-auto block h-1 w-8 rounded-full bg-line" />

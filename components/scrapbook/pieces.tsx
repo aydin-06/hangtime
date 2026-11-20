@@ -214,7 +214,7 @@ export function IndexCard({
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <Signature name={name} />
         {cut && (
-          <Link href={href} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-cypress underline-offset-4 hover:underline">
+          <Link href={href} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-link underline-offset-4 hover:underline">
             Keep reading
           </Link>
         )}

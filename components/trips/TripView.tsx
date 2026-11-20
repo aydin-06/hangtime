@@ -38,7 +38,7 @@ function ItemLink({ url }: { url: string | null }) {
   const href = safeUrl(url);
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-link underline-offset-4 hover:underline">
       <ExternalLink className="size-3.5 shrink-0" aria-hidden /> {href.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)}
     </a>
   );
@@ -240,7 +240,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
                     <ul className="space-y-2">
                       {d.items.map((i) => (
                         <li key={i.id} className="flex gap-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3.5">
-                          <span className="w-16 shrink-0 text-sm font-semibold text-cypress">{hasClockTime(i.starts_at) ? fmtLocalTime(i.starts_at) : "Anytime"}</span>
+                          <span className="w-16 shrink-0 text-sm font-semibold text-link">{hasClockTime(i.starts_at) ? fmtLocalTime(i.starts_at) : "Anytime"}</span>
                           <span className="min-w-0 flex-1 space-y-1">
                             <span className="block font-semibold">{i.title}</span>
                             {i.location && <span className="block text-sm text-muted-foreground">{i.location}</span>}
@@ -290,7 +290,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
           <ul className="space-y-2">
             {detail.mine.reviewed.map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] px-4 py-3 text-sm">
-                <span className={r.status === "approved" ? "font-semibold text-cypress" : "font-semibold text-danger"}>{r.status === "approved" ? "Approved" : "Rejected"}</span>
+                <span className={r.status === "approved" ? "font-semibold text-link" : "font-semibold text-danger"}>{r.status === "approved" ? "Approved" : "Rejected"}</span>
                 <span>{viewOf(r).heading}</span>
                 {r.status === "rejected" && r.review_note && <span className="w-full text-muted-foreground">&ldquo;{r.review_note}&rdquo;</span>}
               </li>
