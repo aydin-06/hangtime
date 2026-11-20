@@ -73,7 +73,7 @@ export function AppShell({
     );
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="safe-top min-h-dvh lg:pl-64">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-ink px-4 py-6 lg:flex">
         <Link href="/" className="px-3 font-display text-[1.375rem] font-bold uppercase tracking-[0.14em] text-white no-underline hover:text-white">
@@ -167,39 +167,41 @@ export function AppShell({
         </nav>
       </aside>
 
-      {/* Header: wordmark left, avatar (or the close X on the account pages and My schedule) right */}
-      <header
-        className={cn(
-          "z-20 items-center justify-between px-5 pb-2 pt-4 lg:justify-end lg:px-8",
-          // The Home page draws its own header on the poster; plan pages lead with a map banner on phones.
-          pathname === "/" ? "hidden" : bannerPage ? "hidden lg:flex" : "flex",
-        )}
-        style={{ minHeight: "4rem" }}
-      >
-        <Link href="/" className="font-display text-[1.25rem] font-bold uppercase tracking-[0.14em] text-ink no-underline hover:text-ink lg:hidden">
-          {appName}
-        </Link>
-        {closeFallback ? <CloseButton fallback={closeFallback} /> : <AccountButton me={me} newSuggestions={newSuggestions} />}
-      </header>
+      <div className="safe-x">
+        {/* Header: wordmark left, avatar (or the close X on the account pages and My schedule) right */}
+        <header
+          className={cn(
+            "z-20 items-center justify-between px-5 pb-2 pt-4 lg:justify-end lg:px-8",
+            // The Home page draws its own header on the poster; plan pages lead with a map banner on phones.
+            pathname === "/" ? "hidden" : bannerPage ? "hidden lg:flex" : "flex",
+          )}
+          style={{ minHeight: "4rem" }}
+        >
+          <Link href="/" className="font-display text-[1.25rem] font-bold uppercase tracking-[0.14em] text-ink no-underline hover:text-ink lg:hidden">
+            {appName}
+          </Link>
+          {closeFallback ? <CloseButton fallback={closeFallback} /> : <AccountButton me={me} newSuggestions={newSuggestions} />}
+        </header>
 
-      {/* Phones: the Scheduler title and its five tabs, on the five Scheduler pages only */}
-      {showTabs && <SchedulerTabs pathname={pathname} />}
+        {/* Phones: the Scheduler title and its five tabs, on the five Scheduler pages only */}
+        {showTabs && <SchedulerTabs pathname={pathname} />}
 
-      <main
-        className={cn(
-          fullBleed
-            ? // header 4rem + bottom bar 4.5rem + (phones) the Scheduler title and tabs, about 91 px
-              "h-[calc(100dvh-4rem-4.5rem-5.75rem)] lg:h-[calc(100dvh-4rem)]"
-            : "mx-auto w-full max-w-5xl px-5 pb-32 pt-2 lg:px-8 lg:pb-12 lg:pt-4",
-          bannerPage && "max-lg:pt-0",
-          askBar && "max-lg:pb-44", // room for the Ask pill above the bottom bar
-        )}
-      >
-        {children}
-      </main>
+        <main
+          className={cn(
+            fullBleed
+              ? // header 4rem + bottom bar 4.5rem + (phones) the Scheduler title and tabs, about 91 px
+                "h-[calc(100dvh-4rem-4.5rem-5.75rem)] lg:h-[calc(100dvh-4rem)]"
+              : "mx-auto w-full max-w-5xl px-5 pb-32 pt-2 lg:px-8 lg:pb-12 lg:pt-4",
+            bannerPage && "max-lg:pt-0",
+            askBar && "max-lg:pb-44", // room for the Ask pill above the bottom bar
+          )}
+        >
+          {children}
+        </main>
+      </div>
 
       {/* Phone bottom bar: on the Overview the Ask pill sits right above the tabs, in the same fixed box. */}
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-sun bg-ink lg:hidden">
+      <div className="safe-bottom safe-x fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-sun bg-ink lg:hidden">
         {askBar && (
           <div className="mx-auto max-w-xl px-4 pt-2">
             <AskInput appName={appName} />

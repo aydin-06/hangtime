@@ -69,10 +69,12 @@ export function PosterHeader({
   firstName: string;
   datePill: string;
 }) {
+  // On a phone the shell pads itself by the status-bar inset; the poster pulls up under it and grows by it, so the sky
+  // fills behind the status bar while the wordmark and account button sit below it.
   return (
-    <header className="relative -mx-5 -mt-2 h-[330px] overflow-hidden bg-[#FFB25B] lg:mx-0 lg:mt-0 lg:h-[260px] lg:rounded-[14px] lg:border-2 lg:border-ink">
+    <header className="relative -mx-5 -mt-[calc(0.5rem+env(safe-area-inset-top))] h-[calc(330px+env(safe-area-inset-top))] overflow-hidden bg-[#FFB25B] lg:mx-0 lg:mt-0 lg:h-[260px] lg:rounded-[14px] lg:border-2 lg:border-ink">
       <PosterArt />
-      <div className="relative z-10 flex items-center justify-between px-5 pt-3.5 lg:absolute lg:right-5 lg:top-4 lg:p-0">
+      <div className="relative z-10 flex items-center justify-between px-5 pt-[calc(0.875rem+env(safe-area-inset-top))] lg:absolute lg:right-5 lg:top-4 lg:p-0">
         <Link href="/" className="font-display text-xl font-bold uppercase tracking-[0.14em] text-white no-underline [text-shadow:0_2px_0_rgba(14,59,74,.35)] hover:text-white lg:hidden">
           {appName}
         </Link>

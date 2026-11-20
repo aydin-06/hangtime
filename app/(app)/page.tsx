@@ -4,6 +4,7 @@ import { Plus, Sparkles, Sunset } from "lucide-react";
 import { ComingUp, buildComingUp } from "@/components/home/ComingUp";
 import { HomeTripCard } from "@/components/home/HomeTripCard";
 import { PosterHeader } from "@/components/home/PosterHeader";
+import { InstallCard } from "@/components/pwa/InstallCard";
 import { SuggestionForm } from "@/components/suggestions/SuggestionForm";
 import { Button } from "@/components/ui/button";
 import { WaveMark } from "@/components/ui/WaveMark";
@@ -71,6 +72,8 @@ export default async function HomePage() {
           <Link href="/ask">Ask</Link>
         </Button>
       </div>
+
+      <InstallCard />
 
       <ComingUp cards={cards} />
 

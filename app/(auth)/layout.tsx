@@ -2,7 +2,7 @@ import { publicEnv } from "@/lib/env";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-10">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden pb-[calc(2.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(2.5rem+env(safe-area-inset-top))]">
       {/* A soft golden-hour wash behind the card */}
       <div
         aria-hidden
