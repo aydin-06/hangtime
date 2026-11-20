@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AvailabilityData } from "@/lib/availability";
-import { datePillText, friendsFreeTonight, greetingFor, tonightLine } from "@/lib/home-header";
+import { datePillText, friendsFreeTonight, greetingFor, greetingName, tonightLine } from "@/lib/home-header";
 import { fmtSunset, sunsetOn, sunsetToday } from "@/lib/sun";
 import { ptToDate } from "@/lib/time";
 
@@ -96,5 +96,21 @@ describe("friendsFreeTonight", () => {
     const plan = { id: "p", title: "Dinner", startsAt: ptToDate("2026-11-19", 18 * 60), endsAt: ptToDate("2026-11-19", 23 * 60 + 30), inUserIds: ["a", "b", "c"] };
     // 11:30 PM to midnight is only 30 minutes.
     expect(friendsFreeTonight(data({ confirmedPlans: [plan] }), "me", NOW)).toBe(0);
+  });
+});
+
+describe("greetingName", () => {
+  it("is the last word of the display name", () => {
+    expect(greetingName("Always Aroused Aydin")).toBe("Aydin");
+    expect(greetingName("Almost A*** Azeem")).toBe("Azeem");
+    expect(greetingName("Kripplingly Kinky Kalen")).toBe("Kalen");
+  });
+  it("is the whole name when it is one word, and ignores extra spaces", () => {
+    expect(greetingName("RDB")).toBe("RDB");
+    expect(greetingName("  Jo   Max  ")).toBe("Max");
+  });
+  it("is empty for an empty name", () => {
+    expect(greetingName("")).toBe("");
+    expect(greetingName("   ")).toBe("");
   });
 });
