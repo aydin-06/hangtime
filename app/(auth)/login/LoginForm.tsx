@@ -73,8 +73,11 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
               required
               className="text-center text-lg tracking-[0.4em]"
               aria-invalid={!!error}
-              aria-describedby={error ? "code-error" : undefined}
+              aria-describedby={error ? "code-error code-help" : "code-help"}
             />
+            <p id="code-help" className="text-xs text-muted-foreground">
+              Using Hangtime from your home screen? Type the code from the email right here, without leaving the app.
+            </p>
           </div>
           {error && (
             <p id="code-error" role="alert" className="text-sm text-danger">

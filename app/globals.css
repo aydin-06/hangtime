@@ -247,7 +247,14 @@
   }
 }
 
-/* Respect iOS home-indicator inset under the tab bar */
+/* Respect the notch, the side curves and the home indicator on phones (the viewport is `cover`) */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }

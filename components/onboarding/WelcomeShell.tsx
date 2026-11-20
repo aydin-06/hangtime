@@ -16,7 +16,7 @@ export function WelcomeShell({ appName, children }: { appName: string; children:
   const showBar = !!step && step.stage !== null;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pb-6 pt-3">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))]">
       {showBar && step && (
         <header className="shrink-0">
           <div className="grid h-12 grid-cols-[3rem_1fr_3rem] items-center">
