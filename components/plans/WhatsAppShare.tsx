@@ -6,6 +6,7 @@ import { Check, Copy, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * "Send to WhatsApp" opens wa.me with the message prefilled and no phone
@@ -38,7 +39,7 @@ export function WhatsAppShare({
         href={whatsappUrl(message)}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-cypress text-base font-semibold text-white no-underline shadow-[0_1px_2px_rgba(30,42,38,.12)] transition-all duration-150 ease-out hover:bg-cypress/90 active:scale-[0.99]"
+        className={buttonVariants({ size: "lg", className: "h-[52px] gap-2.5 text-base text-white no-underline hover:text-white" })}
       >
         <Send className="size-5" aria-hidden /> Send to WhatsApp
       </a>

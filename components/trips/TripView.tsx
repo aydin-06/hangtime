@@ -5,12 +5,14 @@ import { GoingControl } from "@/components/trips/GoingControl";
 import { TravelSection } from "@/components/trips/TravelSection";
 import { AddItemButton, ArchiveButton, EditItemButton, EditTripButton, PendingCard } from "@/components/trips/TripEdits";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
+import { WaveMark } from "@/components/ui/WaveMark";
 import type { TripDetail } from "@/lib/data";
 import { describeChange, type ChangeView } from "@/lib/trip-diff";
 import type { MemberWithAvatar, TripChangeRequest, TripItem } from "@/lib/types";
 import { fmtDateKey } from "@/lib/time";
 import { fmtLocal, fmtLocalTime, groupItinerary, hasClockTime, tzCaption } from "@/lib/trip-format";
 import { countdownLabel, tripDays, tripRange, tripStatus } from "@/lib/trips";
+import { buttonVariants } from "@/components/ui/button";
 
 const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
@@ -18,8 +20,8 @@ function Section({ id, title, caption, children }: { id: string; title: string; 
   return (
     <section aria-labelledby={id} className="space-y-3">
       <div className="space-y-0.5">
-        <h2 id={id} className="font-display text-[1.375rem] leading-tight">
-          {title}
+        <h2 id={id} className="section-label">
+          {title} <WaveMark />
         </h2>
         {caption && <p className="text-xs text-muted-foreground">{caption}</p>}
       </div>
@@ -29,7 +31,7 @@ function Section({ id, title, caption, children }: { id: string; title: string; 
 }
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">{children}</p>
+  <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 text-sm text-muted-foreground">{children}</p>
 );
 
 function ItemLink({ url }: { url: string | null }) {
@@ -44,7 +46,7 @@ function ItemLink({ url }: { url: string | null }) {
 
 function LodgingCard({ item, children }: { item: TripItem; children?: React.ReactNode }) {
   return (
-    <li className="space-y-1.5 rounded-2xl border border-line bg-surface p-4">
+    <li className="space-y-1.5 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
       <p className="font-semibold">{item.title}</p>
       {item.location && (
         <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
@@ -119,7 +121,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
           {!trip.archived_at && (
             <Link
               href={`/posts/new?trip=${trip.slug}`}
-              className="inline-flex h-11 items-center rounded-full bg-cypress px-5 text-[0.9375rem] font-semibold text-white no-underline hover:bg-cypress/90 hover:text-white"
+              className={buttonVariants({ className: "text-white no-underline hover:text-white" })}
             >
               Post about this trip
             </Link>
@@ -135,7 +137,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="page-title">{trip.name}</h1>
-            <span className="rounded-full bg-cypress px-3 py-1 text-sm font-semibold text-white">{countdownLabel(trip, now)}</span>
+            <span className="rounded-full border-2 border-ink bg-cypress px-3 py-0.5 font-display text-sm font-semibold text-white">{countdownLabel(trip, now)}</span>
           </div>
           <p className="text-muted-foreground">
             {trip.destination && <>{trip.destination} · </>}
@@ -154,9 +156,9 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
         )}
         {pendingCards(pendingTrip)}
 
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-[14px] border-2 border-ink bg-surface p-4 shadow-[0_3px_0_var(--line)]">
           <div className="space-y-1.5">
-            <p className="text-sm font-semibold">Going ({going.length})</p>
+            <p className="text-sm font-bold">Going ({going.length})</p>
             <ul className="flex flex-wrap gap-1.5">
               {going.map((m) => (
                 <li key={m.id} title={m.display_name}>
@@ -237,7 +239,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
                     <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{d.day ? fmtDateKey(d.day, "EEEE, MMM d") : "No day set"}</h3>
                     <ul className="space-y-2">
                       {d.items.map((i) => (
-                        <li key={i.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
+                        <li key={i.id} className="flex gap-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3.5">
                           <span className="w-16 shrink-0 text-sm font-semibold text-cypress">{hasClockTime(i.starts_at) ? fmtLocalTime(i.starts_at) : "Anytime"}</span>
                           <span className="min-w-0 flex-1 space-y-1">
                             <span className="block font-semibold">{i.title}</span>
@@ -269,7 +271,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
         {info.length > 0 && (
           <ul className="space-y-3">
             {info.map((i) => (
-              <li key={i.id} className="space-y-1 rounded-2xl border border-line bg-surface p-4">
+              <li key={i.id} className="space-y-1 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
                 <p className="font-semibold">{i.title}</p>
                 {i.body && <p className="whitespace-pre-wrap text-sm leading-snug">{i.body}</p>}
                 <ItemLink url={i.url} />
@@ -287,7 +289,7 @@ export function TripView({ detail, members, userId, planner, planning, costs, co
         <Section id="suggestions" title="Your suggestions">
           <ul className="space-y-2">
             {detail.mine.reviewed.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+              <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] px-4 py-3 text-sm">
                 <span className={r.status === "approved" ? "font-semibold text-cypress" : "font-semibold text-danger"}>{r.status === "approved" ? "Approved" : "Rejected"}</span>
                 <span>{viewOf(r).heading}</span>
                 {r.status === "rejected" && r.review_note && <span className="w-full text-muted-foreground">&ldquo;{r.review_note}&rdquo;</span>}

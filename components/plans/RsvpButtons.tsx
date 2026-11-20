@@ -6,20 +6,15 @@ import { setRsvp } from "@/lib/actions/plans";
 import type { RsvpResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const OPTIONS: { value: RsvpResponse; label: string; detailLabel: string; active: string }[] = [
-  {
-    value: "in",
-    label: "In",
-    detailLabel: "I'm in",
-    active: "border-terracotta-deep bg-terracotta-deep text-white",
-  },
-  { value: "maybe", label: "Maybe", detailLabel: "Maybe", active: "border-sun bg-sun text-ink" },
-  { value: "out", label: "Out", detailLabel: "Out", active: "border-ink bg-ink text-white" },
+const OPTIONS: { value: RsvpResponse; label: string; detailLabel: string }[] = [
+  { value: "in", label: "In", detailLabel: "I'm in" },
+  { value: "maybe", label: "Maybe", detailLabel: "Maybe" },
+  { value: "out", label: "Out", detailLabel: "Out" },
 ];
 
 /**
  * In / Maybe / Out. Optimistic: updates at once and rolls back on failure.
- * `counts` switches to the compact card style ("In · 6"); without it the
+ * A segmented control: deep-sea outline, the chosen side filled deep sea with sunshine text. `counts` switches to the compact card style ("In · 6"); without it the
  * buttons are the larger plan-detail style ("I'm in").
  */
 export function RsvpButtons({
@@ -62,8 +57,8 @@ export function RsvpButtons({
   }
 
   return (
-    <div role="group" aria-label="Your RSVP" className={cn("flex gap-2", className)}>
-      {OPTIONS.map(({ value, label, detailLabel, active }) => {
+    <div role="group" aria-label="Your RSVP" className={cn("flex overflow-hidden rounded-xl border-2 border-ink", className)}>
+      {OPTIONS.map(({ value, label, detailLabel }, i) => {
         const on = current === value;
         return (
           <button
@@ -73,11 +68,10 @@ export function RsvpButtons({
             disabled={disabled}
             onClick={() => choose(value)}
             className={cn(
-              "flex-1 rounded-full border font-semibold transition-all duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
+              "flex-1 font-display font-semibold transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50",
+              i > 0 && "border-l-2 border-ink",
               compact ? "min-h-11 text-[0.95rem]" : "min-h-12 text-base",
-              on
-                ? active
-                : cn("border-line text-ink hover:bg-sand", compact ? "bg-paper" : "bg-surface"),
+              on ? "bg-ink text-sun" : "bg-surface text-ink hover:bg-sand",
             )}
           >
             {compact ? `${label} · ${shown(value)}` : detailLabel}

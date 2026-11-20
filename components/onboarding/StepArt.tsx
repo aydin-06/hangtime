@@ -29,7 +29,7 @@ function Chrome({ url, children }: { url: string; children: React.ReactNode }) {
   );
 }
 
-const Line = ({ w = "60%" }: { w?: string }) => <span className="block h-1.5 rounded-full bg-[#E4DACA]" style={{ width: w }} />;
+const Line = ({ w = "60%" }: { w?: string }) => <span className="block h-1.5 rounded-full bg-[#EBD7AE]" style={{ width: w }} />;
 const Ring = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <span className={cn("rounded-md border-2 border-sun bg-[#F3F7F1] px-1.5 py-1", className)}>{children}</span>
 );
@@ -119,9 +119,9 @@ function pick(id: HowTo["id"], step: number): React.ReactNode {
       <div className="mx-auto w-44 space-y-1.5 p-3">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-semibold">
-            <span className="size-2 rounded-full bg-[#C2552D]" /> Your calendar
+            <span className="size-2 rounded-full bg-[#B8432A]" /> Your calendar
           </span>
-          <span className="flex size-5 items-center justify-center rounded-full border-2 border-sun font-bold text-[#2F5D50]">i</span>
+          <span className="flex size-5 items-center justify-center rounded-full border-2 border-sun font-bold text-[#0C7C8D]">i</span>
         </div>
         <div className="flex items-center justify-between rounded-md bg-sand px-2 py-1.5">
           <span className="font-semibold">Public Calendar</span>

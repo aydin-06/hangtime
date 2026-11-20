@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "leaflet/dist/leaflet.css";
 
-/* Light theme only. "Golden hour on campus". */
+/* Light theme only. "Tide Poster": sea teal, deep sea, coral and sunshine on warm sand, with outlined parts. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -15,6 +15,7 @@
   --color-ink: var(--ink);
   --color-cypress: var(--cypress);
   --color-terracotta: var(--terracotta);
+  --color-on-coral: var(--on-coral);
   --color-terracotta-deep: var(--terracotta-deep);
   --color-sun: var(--sun);
   --color-palm: var(--palm);
@@ -54,42 +55,50 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* Heatmap scale, nobody free to everyone free */
-  --color-heat-0: #f3ecdf;
-  --color-heat-1: #d5e0d2;
-  --color-heat-2: #a9c4b4;
-  --color-heat-3: #6e9a88;
-  --color-heat-4: #2f5d50;
+  --color-heat-0: #fffdf7;
+  --color-heat-1: #e7f4f1;
+  --color-heat-2: #b5e3de;
+  --color-heat-3: #5fc1c4;
+  --color-heat-4: #0c7c8d;
 
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  /* Nunito for text, Fredoka (600 and up) for headings, buttons and labels. Never Fredoka under 13 px. */
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4); /* 16px: cards */
+  --radius-xl: calc(var(--radius) * 1.4); /* 14px: cards and buttons */
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  --shadow-card:
-    0 1px 2px rgba(30, 42, 38, 0.06), 0 8px 24px rgba(30, 42, 38, 0.06);
+  --shadow-card: 0 3px 0 var(--line);
 }
 
 :root {
-  --paper: #fbf7ef;
-  --surface: #ffffff;
-  --sand: #f3ecdf;
-  --line: #e4dacA;
-  --ink: #1e2a26;
-  --cypress: #2f5d50;
-  --terracotta: #d9673f;
-  /* Concept terracotta, for fills that carry white text and accent text on paper (4.5:1) */
-  --terracotta-deep: #c2552d;
-  --sun: #f2b84b;
+  /* Sand: the page. Shell: cards, sheets, inputs. */
+  --paper: #fff4de;
+  --surface: #fffdf7;
+  --sand: #fbe6bf;
+  --line: #ebd7ae;
+  /* Deep sea: text, outlines, the tab bar */
+  --ink: #0e3b4a;
+  /* Sea teal: primary buttons, links, free time */
+  --cypress: #0c7c8d;
+  /* Coral: accents, today, the button shadow. Never put white text on it; use ink. */
+  --terracotta: #ff6b4a;
+  /* Text on coral: deep sea a shade darker, so small text clears 4.5:1 (plain deep sea is 4.28:1) */
+  --on-coral: #0c3643;
+  /* Coral text on sand, and coral fills that carry white text */
+  --terracotta-deep: #b8432a;
+  /* Sunshine: the active tab, patches, the date pill's text */
+  --sun: #ffc93c;
+  /* Palm: a plan colour, success */
   --palm: #287a4c;
-  --danger: #b5412f;
+  --danger: #b3261e;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -102,8 +111,8 @@
   --secondary: var(--sand);
   --secondary-foreground: var(--ink);
   --muted: var(--sand);
-  /* Spec muted text is #6B7570; nudged a hair darker so it holds 4.5:1 on paper */
-  --muted-foreground: #67716c;
+  /* Help text: passes 4.5:1 on sand and on shell */
+  --muted-foreground: #476770;
   --accent: var(--sand);
   --accent-foreground: var(--ink);
   --destructive: var(--danger);
@@ -115,8 +124,8 @@
   --chart-3: var(--sun);
   --chart-4: #4b7bb5;
   --chart-5: #8c5fa8;
-  /* 16px card radius = radius-xl = 1.4 x radius */
-  --radius: 0.7143rem;
+  /* 14px card radius = radius-xl = 1.4 x radius */
+  --radius: 0.625rem;
   --sidebar: var(--paper);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--cypress);
@@ -151,6 +160,11 @@
   a {
     touch-action: manipulation;
   }
+  /* One focus style everywhere: a 3 px sea-teal outline, 2 px off the element */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--cypress);
+    outline-offset: 2px;
+  }
 }
 
 /* Page titles: 28px on phones, 36px on desktop */
@@ -181,11 +195,11 @@
   color: var(--ink);
 }
 
-/* Soft card depth from the spec */
+/* Outlined card with a flat sand under-shadow */
 .card-surface {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.875rem;
   box-shadow: var(--shadow-card);
 }
 

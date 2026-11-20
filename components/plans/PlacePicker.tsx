@@ -170,7 +170,7 @@ export function PlacePicker({
       <CategoryIcon category={p.categories[0]} className="size-4" />
     </span>
   );
-  const homeAvatar = (h: HomeOption, size: number) => <MemberAvatar name={h.name} color={h.color ?? "#67716C"} size={size} ring src={h.avatarUrl} />;
+  const homeAvatar = (h: HomeOption, size: number) => <MemberAvatar name={h.name} color={h.color ?? "#476770"} size={size} ring src={h.avatarUrl} />;
 
   // ---- the chosen card ----
   if (showCard && value) {
@@ -236,7 +236,7 @@ export function PlacePicker({
         onKeyDown={onKeyDown}
       />
       {open && (
-        <div id={listId} role="listbox" aria-label="Places and friends' places" className="max-h-72 space-y-1.5 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5">
+        <div id={listId} role="listbox" aria-label="Places and friends' places" className="max-h-72 space-y-1.5 overflow-y-auto rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-1.5">
           {list.places.length > 0 && (
             <div role="group" aria-labelledby={`${uid}-g-places`} className="space-y-1">
               <p id={`${uid}-g-places`} className="px-3 pb-0.5 pt-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">

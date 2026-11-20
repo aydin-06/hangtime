@@ -52,7 +52,7 @@ export default async function TripsPage() {
           Upcoming
         </h2>
         {upcoming.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">No trips coming up.</p>
+          <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 text-sm text-muted-foreground">No trips coming up.</p>
         ) : (
           <ul className="grid gap-3.5 md:grid-cols-2">
             {upcoming.map((s) => (

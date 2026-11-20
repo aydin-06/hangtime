@@ -14,14 +14,15 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /** Pick white or ink text for a background colour, by WCAG contrast. */
-export function readableOn(hex: string): "#FFFFFF" | "#1E2A26" {
+export function readableOn(hex: string): "#FFFFFF" | "#0E3B4A" {
   const l = lum(hex);
   const white = 1.05 / (l + 0.05);
-  const ink = (l + 0.05) / (lum("#1E2A26") + 0.05);
-  return white >= ink ? "#FFFFFF" : "#1E2A26";
+  const ink = (l + 0.05) / (lum("#0E3B4A") + 0.05);
+  return white >= ink ? "#FFFFFF" : "#0E3B4A";
 }
 
-export const HEAT_STEPS = ["#F3ECDF", "#D5E0D2", "#A9C4B4", "#6E9A88", "#2F5D50"];
+/** Free time, nobody to everyone: shell, then four steps of sea. */
+export const HEAT_STEPS = ["#FFFDF7", "#E7F4F1", "#B5E3DE", "#5FC1C4", "#0C7C8D"];
 
 /** Heatmap step 0-4 from the fraction of members free. */
 export function heatStep(free: number, total: number): number {
@@ -31,17 +32,23 @@ export function heatStep(free: number, total: number): number {
 }
 
 /**
- * The six colours a plan creator can choose. The database stores the key, never the hex. None is
- * green, so a plan never blends into free time. White text passes 4.5:1 on every `solid`.
- * `solid` is the confirmed fill and the proposed border and pill; `ink` is a proposed plan's title.
+ * Text on coral. The plan says deep sea (#0E3B4A), which is 4.28:1 on coral, just under the 4.5:1 that small text
+ * needs; this is the same colour a shade darker (4.59:1). Also the CSS token `--on-coral`.
+ */
+export const ON_CORAL = "#0C3643";
+
+/**
+ * The six colours a plan creator can choose. The database stores the key, never the hex. `solid` is the
+ * confirmed fill and the proposed border and pill; `onSolid` is the text that goes on it (deep sea on coral,
+ * white on the rest, never white on coral); `ink` is a proposed plan's title. The `brown` key is Palm now.
  */
 export const PLAN_COLORS = {
-  terracotta: { label: "Terracotta", solid: "#C2552D", ink: "#6E2B12" },
-  blue: { label: "Blue", solid: "#3F6BA3", ink: "#2C4A70" },
-  purple: { label: "Purple", solid: "#8C5FA8", ink: "#3F2752" },
-  rose: { label: "Rose", solid: "#B04468", ink: "#7A2E48" },
-  indigo: { label: "Indigo", solid: "#3D4F8C", ink: "#252F57" },
-  brown: { label: "Brown", solid: "#8A6238", ink: "#4F3719" },
+  terracotta: { label: "Coral", solid: "#FF6B4A", onSolid: ON_CORAL, ink: "#8A2E17" },
+  blue: { label: "Blue", solid: "#2F6FB3", onSolid: "#FFFFFF", ink: "#1E4A7A" },
+  purple: { label: "Purple", solid: "#7A5BB1", onSolid: "#FFFFFF", ink: "#3F2C66" },
+  rose: { label: "Rose", solid: "#C2456F", onSolid: "#FFFFFF", ink: "#7A2346" },
+  indigo: { label: "Indigo", solid: "#3D4F8C", onSolid: "#FFFFFF", ink: "#252F57" },
+  brown: { label: "Palm", solid: "#287A4C", onSolid: "#FFFFFF", ink: "#184A2E" },
 } as const;
 
 export type PlanColorKey = keyof typeof PLAN_COLORS;

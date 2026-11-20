@@ -33,7 +33,7 @@ export function MemberAvatar({
       title={name}
       className={cn(
         "inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold leading-none",
-        ring && "ring-2 ring-white",
+        ring && "ring-2 ring-surface",
         className,
       )}
       style={{

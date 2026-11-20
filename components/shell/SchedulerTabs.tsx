@@ -10,7 +10,7 @@ export function SchedulerTabs({ pathname }: { pathname: string }) {
   return (
     <div className="lg:hidden">
       <p className="px-5 pt-1 font-display text-[28px] font-semibold leading-[34px]">{SCHEDULER_NAME}</p>
-      <nav aria-label={`${SCHEDULER_NAME} sections`} className="mt-1.5 flex border-b border-line px-2">
+      <nav aria-label={`${SCHEDULER_NAME} sections`} className="mt-1.5 flex border-b-2 border-line px-2">
         {SCHEDULER_LINKS.map((l) => {
           const active = sectionActive(pathname, l.href);
           return (
@@ -20,7 +20,7 @@ export function SchedulerTabs({ pathname }: { pathname: string }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "-mb-px flex h-[46px] flex-1 items-center justify-center border-b-[3px] text-sm font-semibold no-underline transition-colors duration-150",
-                active ? "border-cypress text-ink" : "border-transparent text-muted-foreground hover:text-ink",
+                active ? "border-terracotta font-bold text-ink" : "border-transparent text-muted-foreground hover:text-ink",
               )}
             >
               {l.label}

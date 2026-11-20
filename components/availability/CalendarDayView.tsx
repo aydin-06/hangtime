@@ -14,7 +14,7 @@ const FACE = 30; // avatar size in the day view
 const FULL_TILE = 60; // below this height a tile shows the first line and one row of faces beside it
 const ROW_FITS = 36; // the least height that has room for a 30 px face next to the first line
 
-/** The seven day buttons under the controls: day name over date. The selected day is filled cypress. */
+/** The seven day buttons under the controls: day name over date. The selected day is filled deep sea with sunshine text; today's date is a coral square. */
 function DayStrip({
   days,
   day,
@@ -38,13 +38,12 @@ function DayStrip({
             aria-label={`${DAY_NAMES_LONG[i]} ${fmtDateKey(k, "MMMM d")}`}
             onClick={() => onSelect(k)}
             className={cn(
-              "flex min-h-11 flex-col items-center justify-center rounded-xl text-center font-semibold leading-tight transition-colors duration-150",
-              on ? "bg-cypress text-white" : "bg-sand hover:bg-sand/70",
-              !on && (k === todayKey ? "text-terracotta-deep" : "text-ink"),
+              "flex min-h-11 flex-col items-center justify-center rounded-xl border-2 border-ink text-center font-semibold leading-tight transition-colors duration-150",
+              on ? "bg-ink text-sun" : "bg-surface text-ink hover:bg-sand",
             )}
           >
-            <span className="text-[0.6875rem] uppercase tracking-wide opacity-90">{DAY_NAMES[i]}</span>
-            <span className="text-base font-bold">{k.slice(8).replace(/^0/, "")}</span>
+            <span className="text-[0.6875rem] font-bold uppercase tracking-wide">{DAY_NAMES[i]}</span>
+            <span className={cn("font-display text-base font-bold", k === todayKey && !on && "rounded-md bg-terracotta px-1.5 text-on-coral")}>{k.slice(8).replace(/^0/, "")}</span>
           </button>
         );
       })}
@@ -105,7 +104,7 @@ export function CalendarDayView({
             ))}
           </div>
 
-          <div ref={column} className="relative rounded-[10px] bg-sand" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
+          <div ref={column} className="relative box-content rounded-lg border-[1.5px] border-line bg-surface" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
             {dayBlocks.map((b) => {
               const free = b.freeIds.length;
               const faded = isFaded(free, minFree);
@@ -125,15 +124,14 @@ export function CalendarDayView({
                   title={label}
                   onClick={() => onPick(b)}
                   className={cn(
-                    "absolute inset-x-0 flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[9px] px-2 py-[7px] text-left outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ink",
-                    over && "opacity-55",
+                    "absolute inset-x-0 flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[9px] px-2 py-[7px] text-left outline-hidden transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cypress",
                   )}
                   style={{
                     top: `calc(var(--pph) * ${(b.startMin - GRID_START_MIN) / 60})`,
                     height: `calc(var(--pph) * ${dur} - ${TILE_GAP}px)`,
-                    background: faded ? "#ECE5D7" : HEAT_STEPS[step],
-                    color: faded ? "var(--muted-foreground)" : step === 4 ? "#FFFFFF" : "#1E2A26",
-                    outline: isPicked ? "3px solid #1E2A26" : "none",
+                    background: faded ? "#F6ECD2" : over ? `color-mix(in srgb, ${HEAT_STEPS[step]} 45%, var(--surface))` : HEAT_STEPS[step],
+                    color: faded ? "var(--muted-foreground)" : step === 4 && !over ? "#FFFFFF" : "var(--ink)",
+                    outline: isPicked ? "3px solid var(--ink)" : "none",
                     outlineOffset: 1,
                   }}
                 >

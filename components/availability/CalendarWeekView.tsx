@@ -45,6 +45,21 @@ function hourText(h: number, compact: boolean) {
   return compact ? `${h12}${h < 12 ? "a" : "p"}` : `${h12} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/** The day's number. Today's is a coral rounded square with deep-sea text and outline. */
+function DayNumber({ dateKey, todayKey }: { dateKey: string; todayKey: string }) {
+  const today = dateKey === todayKey;
+  return (
+    <span
+      className={cn(
+        "mt-0.5 flex h-6 min-w-[26px] items-center justify-center font-display text-[0.8125rem] font-semibold lg:text-[0.9375rem]",
+        today ? "rounded-lg border-2 border-ink bg-terracotta px-1 text-on-coral" : "text-ink",
+      )}
+    >
+      {dateKey.slice(8).replace(/^0/, "")}
+    </span>
+  );
+}
+
 /** The week: seven day columns of merged free tiles and plans. Positioned from --pph and --cascade. */
 export function CalendarWeekView({
   data,
@@ -76,15 +91,9 @@ export function CalendarWeekView({
         <span aria-hidden />
         {days.map((k, i) =>
           plainHeaders ? (
-            <span
-              key={k}
-              className={cn(
-                "flex min-h-9 items-center justify-center px-0.5 text-[0.75rem] lg:text-[0.8125rem]",
-                k === todayKey ? "text-terracotta-deep" : "text-muted-foreground",
-              )}
-            >
-              <span>{DAY_NAMES[i]}</span>
-              <span className={cn("ml-1 text-[0.9375rem] font-semibold", k !== todayKey && "text-ink")}>{k.slice(8).replace(/^0/, "")}</span>
+            <span key={k} className="flex min-h-9 flex-col items-center justify-center px-0.5 leading-[1.1]">
+              <span className="text-[0.625rem] font-bold text-muted-foreground lg:text-xs">{DAY_NAMES[i]}</span>
+              <DayNumber dateKey={k} todayKey={todayKey} />
             </span>
           ) : (
           <Link
@@ -98,13 +107,10 @@ export function CalendarWeekView({
               onOpenDay(k);
             }}
             aria-label={`Open ${DAY_NAMES_LONG[i]} ${fmtDateKey(k, "MMMM d")} in the day view`}
-            className={cn(
-              "flex min-h-9 items-center justify-center rounded-lg px-0.5 text-[0.75rem] no-underline transition-colors duration-150 hover:bg-sand lg:text-[0.8125rem]",
-              k === todayKey ? "text-terracotta-deep" : "text-muted-foreground",
-            )}
+            className="flex min-h-9 flex-col items-center justify-center rounded-lg px-0.5 leading-[1.1] no-underline transition-colors duration-150 hover:bg-sand"
           >
-            <span>{DAY_NAMES[i]}</span>
-            <span className={cn("ml-1 text-[0.9375rem] font-semibold", k !== todayKey && "text-ink")}>{k.slice(8).replace(/^0/, "")}</span>
+            <span className="text-[0.625rem] font-bold text-muted-foreground lg:text-xs">{DAY_NAMES[i]}</span>
+            <DayNumber dateKey={k} todayKey={todayKey} />
           </Link>
           ),
         )}
@@ -130,7 +136,7 @@ export function CalendarWeekView({
         </div>
 
         {days.map((dateKey, dayIndex) => (
-          <div key={dateKey} className="relative rounded-[10px] bg-sand" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
+          <div key={dateKey} className="relative box-content rounded-lg border-[1.5px] border-line bg-surface" style={{ height: `calc(var(--pph) * ${DAY_HOURS})` }}>
             {(showFree ? blocks : [])
               .filter((b) => b.dateKey === dateKey)
               .map((b) => {
@@ -152,16 +158,15 @@ export function CalendarWeekView({
                     title={label}
                     onClick={() => onPick(b)}
                     className={cn(
-                      "absolute inset-x-0 flex flex-col items-start overflow-hidden rounded-[7px] p-[3px] text-left outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ink lg:rounded-[9px] lg:p-1",
-                      over && "opacity-55",
+                      "absolute inset-x-0 flex flex-col items-start overflow-hidden rounded-[7px] p-[3px] text-left outline-hidden transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cypress lg:rounded-[9px] lg:p-1",
                     )}
                     style={{
                       top: `calc(var(--pph) * ${(b.startMin - GRID_START_MIN) / 60})`,
                       height: `calc(var(--pph) * ${dur} - ${TILE_GAP}px)`,
                       // Below the slider's number: quiet but still there, with its faces and label faded.
-                      background: faded ? "#ECE5D7" : HEAT_STEPS[step],
-                      color: faded ? "var(--muted-foreground)" : step === 4 ? "#FFFFFF" : "#1E2A26",
-                      outline: isPicked ? "3px solid #1E2A26" : "none",
+                      background: faded ? "#F6ECD2" : over ? `color-mix(in srgb, ${HEAT_STEPS[step]} 45%, var(--surface))` : HEAT_STEPS[step],
+                      color: faded ? "var(--muted-foreground)" : step === 4 && !over ? "#FFFFFF" : "var(--ink)",
+                      outline: isPicked ? "3px solid var(--ink)" : "none",
                       outlineOffset: 1,
                     }}
                   >

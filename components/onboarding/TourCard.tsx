@@ -3,7 +3,7 @@ import { TourCalendar } from "@/components/onboarding/TourCalendar";
 import { WELCOME_PRIMARY, WelcomeHeading } from "@/components/onboarding/parts";
 import { cn } from "@/lib/utils";
 
-const FACE_COLORS = ["#D9673F", "#6C8F3C", "#4B7BB5", "#C2577A", "#5FA39A", "#A67C52"];
+const FACE_COLORS = ["#FF6B4A", "#6C8F3C", "#4B7BB5", "#C2577A", "#5FA39A", "#A67C52"];
 const RING = "ring-[3px] ring-sun ring-offset-1 ring-offset-white";
 
 const POINTS = [

@@ -35,7 +35,7 @@ export default async function PickCalendarPage() {
           <li key={r.source}>
             <Link
               href={`/welcome/calendar/${r.source}`}
-              className="flex min-h-16 items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2 text-ink no-underline transition-colors duration-150 hover:bg-sand"
+              className="flex min-h-16 items-center gap-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] px-3.5 py-2 text-ink no-underline transition-colors duration-150 hover:bg-sand"
             >
               <span className="flex size-10 shrink-0 items-center justify-center">
                 <SourceIcon source={r.source} />

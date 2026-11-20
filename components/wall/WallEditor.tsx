@@ -328,13 +328,13 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
       <div className={cn("grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start", proposal && "hidden")}>
         <section aria-label="Pieces" className={cn(view === "preview" && "max-lg:hidden")}>
           {pieces.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted-foreground">
+            <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-6 text-center text-sm text-muted-foreground">
               Nothing on the wall yet. Add a piece, or post an adventure from Home.
             </p>
           ) : (
             <ol className="space-y-3">
               {pieces.map((p, i) => (
-                <li key={p.id} className="space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(30,42,38,.06)]">
+                <li key={p.id} className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3 shadow-[0_1px_2px_rgba(30,42,38,.06)]">
                   <div className="flex items-start gap-3">
                     <div className="size-14 shrink-0 overflow-hidden rounded-xl bg-sand">
                       {p.src ? (
@@ -413,7 +413,7 @@ export function WallEditor({ initialPieces, posts }: { initialPieces: EditorPiec
                       value={p.tilt}
                       onChange={(e) => setTilt(p.id, Number(e.target.value))}
                       aria-label={`Tilt for ${p.postTitle}`}
-                      className="h-11 w-full accent-[#2F5D50]"
+                      className="h-11 w-full accent-cypress"
                     />
                   </label>
                 </li>

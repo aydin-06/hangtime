@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, Figtree, Fraunces } from "next/font/google";
+import { Caveat, Fredoka, Nunito } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+// Headings, buttons and labels: Fredoka 500 to 700. Never body text, and never under 13 px.
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
   subsets: ["latin"],
-  weight: "600",
+  weight: ["500", "600", "700"],
   display: "swap",
 });
 
-// Handwriting: wall captions only (concept C)
+// Handwriting: the Scrapbook and wall captions only
 const caveat = Caveat({
   variable: "--font-caveat",
   subsets: ["latin"],
@@ -19,10 +20,11 @@ const caveat = Caveat({
   display: "swap",
 });
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+// Text: Nunito. Round enough to sit with Fredoka, easy to read small.
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "600", "700", "800"],
   display: "swap",
 });
 
@@ -41,14 +43,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FBF7EF",
+  themeColor: "#FFF4DE",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${figtree.variable} ${caveat.variable}`}>
+    <html lang="en" className={`${fredoka.variable} ${nunito.variable} ${caveat.variable}`}>
       <body className="min-h-dvh bg-paper text-ink">
         {children}
         <Toaster position="top-center" />

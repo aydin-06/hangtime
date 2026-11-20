@@ -62,21 +62,21 @@ export function AppShell({
 
   const itemClass = (active: boolean) =>
     cn(
-      "flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-[0.95rem] font-semibold no-underline transition-colors duration-150",
-      active ? "bg-cypress text-white hover:text-white" : "text-ink hover:bg-sand hover:text-ink",
+      "flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-[0.95rem] no-underline transition-colors duration-150",
+      active ? "bg-sun font-bold text-ink hover:text-ink" : "font-semibold text-[#A9C9CF] hover:bg-white/10 hover:text-white",
     );
 
   const tabClass = (active: boolean) =>
     cn(
       "flex min-h-11 w-full flex-col items-center justify-center gap-1 text-[0.6875rem] no-underline transition-colors duration-150",
-      active ? "font-semibold text-cypress hover:text-cypress" : "font-medium text-muted-foreground hover:text-muted-foreground",
+      active ? "font-bold text-sun hover:text-sun" : "font-semibold text-[#A9C9CF] hover:text-white",
     );
 
   return (
     <div className="min-h-dvh lg:pl-64">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-line bg-paper px-4 py-6 lg:flex">
-        <Link href="/" className="px-3 font-display text-2xl text-cypress">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-ink px-4 py-6 lg:flex">
+        <Link href="/" className="px-3 font-display text-[1.375rem] font-bold uppercase tracking-[0.14em] text-white no-underline hover:text-white">
           {appName}
         </Link>
         <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
@@ -101,14 +101,14 @@ export function AppShell({
               onClick={() => setSidebarSched(!showSchedInSidebar)}
               className={cn(
                 "absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-150",
-                onScheduler ? "text-white hover:bg-white/15" : "text-ink hover:bg-sand",
+                onScheduler ? "text-ink hover:bg-ink/10" : "text-[#A9C9CF] hover:bg-white/10 hover:text-white",
               )}
             >
               <ChevronDown className={cn("size-4 transition-transform duration-150", showSchedInSidebar && "rotate-180")} aria-hidden />
             </button>
           </div>
           {showSchedInSidebar && (
-            <ul id="sidebar-scheduler" className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
+            <ul id="sidebar-scheduler" className="ml-6 flex flex-col gap-0.5 border-l-2 border-white/20 pl-3">
               {SCHEDULER_LINKS.map((l) => {
                 const active = sectionActive(pathname, l.href);
                 return (
@@ -117,8 +117,8 @@ export function AppShell({
                       href={l.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center rounded-full px-4 text-sm font-medium no-underline transition-colors duration-150",
-                        active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
+                        "flex min-h-11 items-center rounded-full px-4 text-sm no-underline transition-colors duration-150",
+                        active ? "bg-white/15 font-bold text-white hover:text-white" : "font-semibold text-[#A9C9CF] hover:bg-white/10 hover:text-white",
                       )}
                     >
                       {l.label}
@@ -139,7 +139,7 @@ export function AppShell({
             )}
           </Link>
           {onTrips && trips.upcoming.length > 0 && (
-            <ul className="ml-6 flex flex-col gap-0.5 border-l border-line pl-3">
+            <ul className="ml-6 flex flex-col gap-0.5 border-l-2 border-white/20 pl-3">
               {trips.upcoming.map((t) => {
                 const active = pathname === `/trips/${t.slug}`;
                 return (
@@ -148,8 +148,8 @@ export function AppShell({
                       href={`/trips/${t.slug}`}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center justify-between gap-2 rounded-full px-4 text-sm font-medium no-underline transition-colors duration-150",
-                        active ? "bg-sand text-ink" : "text-muted-foreground hover:bg-sand hover:text-ink",
+                        "flex min-h-11 items-center justify-between gap-2 rounded-full px-4 text-sm no-underline transition-colors duration-150",
+                        active ? "bg-white/15 font-bold text-white hover:text-white" : "font-semibold text-[#A9C9CF] hover:bg-white/10 hover:text-white",
                       )}
                     >
                       <span className="truncate">{t.name}</span>
@@ -171,11 +171,12 @@ export function AppShell({
       <header
         className={cn(
           "z-20 items-center justify-between px-5 pb-2 pt-4 lg:justify-end lg:px-8",
-          bannerPage ? "hidden lg:flex" : "flex",
+          // The Home page draws its own header on the poster; plan pages lead with a map banner on phones.
+          pathname === "/" ? "hidden" : bannerPage ? "hidden lg:flex" : "flex",
         )}
         style={{ minHeight: "4rem" }}
       >
-        <Link href="/" className="font-display text-[1.375rem] text-cypress lg:hidden">
+        <Link href="/" className="font-display text-[1.25rem] font-bold uppercase tracking-[0.14em] text-ink no-underline hover:text-ink lg:hidden">
           {appName}
         </Link>
         {closeFallback ? <CloseButton fallback={closeFallback} /> : <AccountButton me={me} newSuggestions={newSuggestions} />}
@@ -198,7 +199,7 @@ export function AppShell({
       </main>
 
       {/* Phone bottom bar: on the Overview the Ask pill sits right above the tabs, in the same fixed box. */}
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-sun bg-ink lg:hidden">
         {askBar && (
           <div className="mx-auto max-w-xl px-4 pt-2">
             <AskInput appName={appName} />

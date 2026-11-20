@@ -16,17 +16,21 @@ import { GRID_START_MIN, fmtTimeShort, fmtTimeSpan } from "@/lib/time";
 import type { CalendarPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const SHADOW = "0 6px 14px rgba(30,42,38,.2)";
-const SHADOW_CASCADE = "-4px 6px 14px rgba(30,42,38,.28)"; // a plan cascaded over another, so its left edge reads
+// An outlined plan: a 1.5 px deep-sea border and a flat 2 px offset shadow. A plan cascaded over another gets the
+// shadow on its left too, so its edge still reads.
+const SHADOW = "2px 2px 0 var(--ink)";
+const SHADOW_CASCADE = "-2px 2px 0 var(--ink)";
+// Proposed plans: a sunshine hatch over shell.
+const HATCH = "repeating-linear-gradient(45deg, rgba(255,201,60,.35) 0 2px, transparent 2px 8px), var(--surface)";
 
 const heightAt = (piece: PlanPiece, pxPerHour: number) => Math.max(MIN_PLAN_HEIGHT, ((piece.endMin - piece.startMin) / 60) * pxPerHour);
 
-/** The pill: the plan's solid colour with white text. */
-function Pill({ children, color, className }: { children: React.ReactNode; color: string; className?: string }) {
+/** The pill: the plan's solid colour with the text that belongs on it (never white on coral). */
+function Pill({ children, color, textColor, className }: { children: React.ReactNode; color: string; textColor: string; className?: string }) {
   return (
     <span
-      className={cn("inline-block max-w-full truncate rounded-full px-1.5 py-0.5 font-semibold leading-[1.2] text-white", className)}
-      style={{ background: color }}
+      className={cn("inline-block max-w-full truncate rounded-full px-1.5 py-0.5 font-semibold leading-[1.2]", className)}
+      style={{ background: color, color: textColor }}
     >
       {children}
     </span>
@@ -59,7 +63,7 @@ export function PlanBlock({
   const dur = (piece.endMin - piece.startMin) / 60;
   const need = planNeeds(plan.minIn, plan.inCount);
 
-  const textColor = confirmed ? "#FFFFFF" : c.ink;
+  const textColor = confirmed ? c.onSolid : "var(--ink)";
   const label = planAriaLabel(plan, dayName, `${fmtTimeShort(start)} to ${fmtTimeShort(end)}`);
 
   const box: React.CSSProperties = {
@@ -68,14 +72,14 @@ export function PlanBlock({
     left: `calc(var(--cascade) * ${piece.depth})`,
     right: 0,
     zIndex: 10 + piece.order,
-    background: confirmed ? c.solid : "#FFFFFF",
+    background: confirmed ? c.solid : HATCH,
     color: textColor,
-    borderColor: c.solid,
+    borderColor: "var(--ink)",
     boxShadow: piece.depth > 0 ? SHADOW_CASCADE : SHADOW,
   };
 
   const common = cn(
-    "absolute flex flex-col overflow-hidden text-left no-underline outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ink",
+    "absolute flex flex-col overflow-hidden border-ink text-left no-underline outline-hidden transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cypress",
     !confirmed && "border-dashed",
     past && "opacity-55",
   );
@@ -87,10 +91,10 @@ export function PlanBlock({
         href={`/plans/${plan.id}`}
         aria-label={label}
         title={label}
-        className={cn(common, "rounded-[9px] p-2 text-inherit hover:text-inherit", !confirmed && "border-[2.5px]", confirmed && "border-0")}
+        className={cn(common, "rounded-[9px] border-[1.5px] p-2 text-inherit hover:text-inherit")}
         style={box}
       >
-        <span className="truncate font-display text-[18px] leading-[22px]">{plan.title}</span>
+        <span className="truncate font-display text-[18px] font-semibold leading-[22px]">{plan.title}</span>
         {lines.time && <span className="truncate text-[13px] leading-4">{fmtTimeSpan(start, end)}</span>}
         {lines.place && (
           <span className="flex items-center gap-1 truncate text-[13px] leading-4">
@@ -103,7 +107,7 @@ export function PlanBlock({
             <span className="mt-0.5 truncate text-[13px] font-semibold leading-[22px]">{dayStatusText(plan)}</span>
           ) : (
             <span className="mt-0.5">
-              <Pill color={c.solid} className="text-[12px]">
+              <Pill color={c.solid} textColor={c.onSolid} className="text-[12px]">
                 {dayStatusText(plan)}
               </Pill>
             </span>
@@ -122,7 +126,7 @@ export function PlanBlock({
       href={`/plans/${plan.id}`}
       aria-label={label}
       title={label}
-      className={cn(common, "rounded-[7px] lg:rounded-[9px]", confirmed ? "border-0" : "border-[1.5px] lg:border-[2.5px]")}
+      className={cn(common, "rounded-[7px] border-[1.5px] lg:rounded-[9px]")}
       style={box}
     >
       {/* desktop: each line stays on one line and ends in an ellipsis */}
@@ -132,7 +136,7 @@ export function PlanBlock({
         {desktop.status &&
           (dStatus.pill ? (
             <span className="mt-0.5">
-              <Pill color={c.solid} className="text-[10px]">
+              <Pill color={c.solid} textColor={c.onSolid} className="text-[10px]">
                 {needsPill(need, false)}
               </Pill>
             </span>
@@ -147,7 +151,7 @@ export function PlanBlock({
         {phone.status &&
           (pStatus.pill ? (
             <span className="mt-px">
-              <Pill color={c.solid} className="px-[3px] text-[8px] tracking-tight">
+              <Pill color={c.solid} textColor={c.onSolid} className="px-[3px] text-[8px] tracking-tight">
                 {pStatus.text}
               </Pill>
             </span>

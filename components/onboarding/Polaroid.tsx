@@ -4,9 +4,9 @@ type Face = { id: string; name: string; color: string; avatarUrl: string | null 
 
 // Confetti is scattered, static pieces (nothing moves): x%, y%, w, h, rotation, colour.
 const CONFETTI: [number, number, number, number, number, string][] = [
-  [4, 22, 6, 10, 20, "#F2B84B"], [12, 8, 4, 8, -30, "#4B7BB5"], [90, 14, 5, 9, 40, "#C2552D"], [96, 38, 8, 5, 10, "#4B7BB5"],
-  [2, 58, 5, 8, -50, "#2F5D50"], [8, 76, 7, 4, 25, "#F2B84B"], [93, 66, 6, 8, -20, "#B04468"], [86, 86, 4, 9, 60, "#F2B84B"],
-  [20, 92, 5, 5, 0, "#C2552D"], [74, 4, 6, 6, 45, "#2F5D50"], [50, 2, 4, 7, -15, "#F2B84B"], [30, 98, 6, 4, 30, "#4B7BB5"],
+  [4, 22, 6, 10, 20, "#FFC93C"], [12, 8, 4, 8, -30, "#4B7BB5"], [90, 14, 5, 9, 40, "#B8432A"], [96, 38, 8, 5, 10, "#4B7BB5"],
+  [2, 58, 5, 8, -50, "#0C7C8D"], [8, 76, 7, 4, 25, "#FFC93C"], [93, 66, 6, 8, -20, "#B04468"], [86, 86, 4, 9, 60, "#FFC93C"],
+  [20, 92, 5, 5, 0, "#B8432A"], [74, 4, 6, 6, 45, "#0C7C8D"], [50, 2, 4, 7, -15, "#FFC93C"], [30, 98, 6, 4, 30, "#4B7BB5"],
 ];
 
 /** A taped polaroid, tilted, on scattered confetti, holding up to eight faces (the new member first). Decorative. */

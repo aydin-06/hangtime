@@ -33,6 +33,7 @@ import { buildPlanMessage } from "@/lib/whatsapp";
 import { tripStatus, upcomingTrips } from "@/lib/trips";
 import type { RsvpResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
 // Page metadata is public even though the page content is not, so it stays generic.
 export function generateMetadata(): Metadata {
@@ -225,7 +226,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
         <section
           aria-label="Who is coming"
-          className="space-y-3 rounded-2xl border border-line bg-surface px-4 py-3.5"
+          className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] px-4 py-3.5"
         >
           {groups.map(({ label, list, dim }) => (
             <div key={label} className="flex items-center gap-3">
@@ -257,7 +258,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         {over && !cancelled && (
           <Link
             href={`/posts/new?plan=${plan.id}`}
-            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-cypress text-base font-semibold text-white no-underline transition-colors duration-150 hover:bg-cypress/90"
+            className={buttonVariants({ size: "lg", className: "w-full text-base text-white no-underline hover:text-white" })}
           >
             Post about this
           </Link>

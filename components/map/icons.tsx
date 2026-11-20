@@ -64,7 +64,7 @@ const esc = (t: string) =>
 const STAR_POINTS = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2";
 
 /** A dark ink star, drawn the same size everywhere (12 px). */
-export function starSvg(size = 12, fill = "#1E2A26", stroke = "#1E2A26"): string {
+export function starSvg(size = 12, fill = "#0E3B4A", stroke = "#0E3B4A"): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="${STAR_POINTS}"/></svg>`;
 }
 
@@ -79,11 +79,11 @@ export function medalBadgeHtml(medal: Medal): string {
  */
 export function placeMarkerHtml(category: PlaceCategory, selected: boolean, name?: string, medal?: Medal | null): string {
   const c = CATEGORY_BY_VALUE[category];
-  const fill = selected ? "#C2552D" : c.color;
+  const fill = selected ? "#B8432A" : c.color;
   const stroke = readableOn(fill);
   const size = selected ? 44 : 36;
   const label = name
-    ? `<div style="position:absolute;top:${size + 4}px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;font:600 12px var(--font-figtree),system-ui,sans-serif;color:#1E2A26;background:rgba(251,247,239,.92);padding:2px 8px;border-radius:9999px">${esc(name)}</div>`
+    ? `<div style="position:absolute;top:${size + 4}px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;font:700 12px var(--font-nunito),system-ui,sans-serif;color:#0E3B4A;background:rgba(255,244,222,.92);padding:2px 8px;border-radius:9999px">${esc(name)}</div>`
     : "";
   return `<div style="position:relative;width:${size}px;height:${size}px">
     <div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};${RING};display:flex;align-items:center;justify-content:center;transition:all .15s ease-out;box-sizing:border-box">
@@ -104,5 +104,5 @@ export function homeMarkerHtml(name: string, color: string, photoUrl?: string | 
   const initial = (name.trim().charAt(0) || "?")
     .toUpperCase()
     .replace(/[<>&"']/g, "");
-  return `<div style="width:34px;height:34px;border-radius:9999px;background:${color};color:${readableOn(color)};${RING};display:flex;align-items:center;justify-content:center;font:600 15px var(--font-figtree),system-ui,sans-serif">${initial}</div>`;
+  return `<div style="width:34px;height:34px;border-radius:9999px;background:${color};color:${readableOn(color)};${RING};display:flex;align-items:center;justify-content:center;font:600 15px var(--font-nunito),system-ui,sans-serif">${initial}</div>`;
 }

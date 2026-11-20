@@ -152,7 +152,7 @@ export function DateJump({
           e.preventDefault();
           cells.current.get(focus)?.focus();
         }}
-        className="w-[min(340px,calc(100vw-28px))] gap-2.5 rounded-[20px] border-0 bg-surface p-3.5 pb-3 shadow-[0_14px_36px_rgba(30,42,38,.25)] ring-0"
+        className="w-[min(340px,calc(100vw-28px))] gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-3.5 pb-3 shadow-[3px_3px_0_var(--ink)] ring-0"
       >
         <PopoverArrow width={16} height={8} className="fill-surface" />
         <div className="flex items-center justify-between">

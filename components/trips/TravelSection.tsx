@@ -143,13 +143,13 @@ export function TravelSection({
   return (
     <div className="space-y-3">
       {people.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">Nobody is going yet.</p>
+        <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 text-sm text-muted-foreground">Nobody is going yet.</p>
       ) : (
         <>
           {/* Phones: one card per person */}
           <ul className="space-y-3 md:hidden">
             {people.map((p) => (
-              <li key={p.id} className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+              <li key={p.id} className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
                 <div className="flex items-center gap-2.5">
                   <MemberAvatar name={p.name} color={p.color} size={32} src={p.avatarUrl} />
                   <span className="font-semibold">{p.id === meId ? `${p.name} (you)` : p.name}</span>
@@ -170,7 +170,7 @@ export function TravelSection({
           </ul>
 
           {/* Wider screens: a table */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-line bg-surface md:block">
+          <div className="hidden overflow-x-auto rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] md:block">
             <table className="w-full text-left text-[0.9375rem]">
               <caption className="sr-only">Who is arriving and leaving, and how</caption>
               <thead className="border-b border-line text-xs uppercase tracking-[0.06em] text-muted-foreground">

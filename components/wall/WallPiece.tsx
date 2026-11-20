@@ -4,8 +4,11 @@ import type { WallItem } from "@/lib/wall/data";
 import { CAPTION, FRAME, NOTE, type LayoutItem } from "@/lib/wall/layout";
 
 // Neutral tones from the concept, used behind photos while they load and for missing images.
-const TONES = ["#E4D5BA", "#C9D9D6", "#D5E0D2", "#A9C4B4"];
+const TONES = ["#F1DDB4", "#C9E3E0", "#E7F4F1", "#B5E3DE"];
 const toneFor = (id: string) => TONES[id.charCodeAt(id.length - 1) % TONES.length];
+
+/** Each photo frame's offset shadow, in turn: coral, teal, palm. */
+const ACCENTS = ["var(--terracotta)", "var(--cypress)", "var(--palm)"];
 
 /** The date and place label on a post's first piece. Decorative: the post title is the accessible name. */
 function Tag({ text, className = "" }: { text: string; className?: string }) {
@@ -37,7 +40,7 @@ function ReactionBadge({ badge }: { badge: NonNullable<WallItem["badge"]> }) {
  * One piece of the collage, placed by `layoutWall`. Tapping it opens the post. `badged` is true for the one
  * photo or note per post that carries the reaction badge.
  */
-export function WallPiece({ item, at, tagged, badged = false }: { item: WallItem; at: LayoutItem; tagged: boolean; badged?: boolean }) {
+export function WallPiece({ item, at, tagged, badged = false, accent = 0 }: { item: WallItem; at: LayoutItem; tagged: boolean; badged?: boolean; accent?: number }) {
   const style = {
     left: at.x,
     top: at.y,
@@ -51,7 +54,19 @@ export function WallPiece({ item, at, tagged, badged = false }: { item: WallItem
 
   if (item.kind === "photo" || item.kind === "video") {
     return (
-      <Link href={`/posts/${item.postId}`} aria-label={label} className={`${link} wall-photo-shadow box-border bg-white`} style={{ ...style, borderWidth: FRAME, borderStyle: "solid", borderColor: "#fff" }}>
+      <Link
+        href={`/posts/${item.postId}`}
+        aria-label={label}
+        className={`${link} box-border bg-surface`}
+        style={{
+          ...style,
+          borderWidth: FRAME,
+          borderStyle: "solid",
+          borderColor: "var(--surface)",
+          // An outlined polaroid: a 2 px deep-sea ring around the frame, then a coloured offset shadow.
+          boxShadow: `0 0 0 2px var(--ink), 3px 3px 0 2px ${ACCENTS[accent % ACCENTS.length]}`,
+        }}
+      >
         <span className="relative block size-full overflow-hidden" style={{ background: toneFor(item.id) }}>
           {item.src && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -66,7 +81,7 @@ export function WallPiece({ item, at, tagged, badged = false }: { item: WallItem
           )}
         </span>
         {at.tape && (
-          <span aria-hidden className="absolute -top-3.5 left-[48%] h-6 w-[78px]" style={{ background: "rgba(242,184,75,.75)", transform: "rotate(4deg)" }} />
+          <span aria-hidden className="absolute -top-3.5 left-[48%] h-6 w-[78px]" style={{ background: "rgba(255,201,60,.75)", transform: "rotate(4deg)" }} />
         )}
         {tagged && <Tag text={item.tag} className="absolute -left-2 -top-2.5" />}
         {badged && item.badge && <ReactionBadge badge={item.badge} />}
