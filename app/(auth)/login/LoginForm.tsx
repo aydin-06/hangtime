@@ -76,7 +76,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
               aria-describedby={error ? "code-error code-help" : "code-help"}
             />
             <p id="code-help" className="text-xs text-muted-foreground">
-              Using Hangtime from your home screen? Type the code here; the link opens in Safari.
+              Using Hangtime from your home screen? Type the code from the email right here, without leaving the app.
             </p>
           </div>
           {error && (
