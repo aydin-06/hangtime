@@ -1,5 +1,7 @@
 import "server-only";
 import { getSession } from "@/lib/auth";
+import { getReactions } from "@/lib/reactions-data";
+import { wallBadge } from "@/lib/reactions";
 import { signPaths } from "@/lib/signed-media";
 import { fmtDateKey } from "@/lib/time";
 import type { PieceKind, PieceSize } from "@/lib/wall/layout";
@@ -18,6 +20,8 @@ export type WallItem = {
   src: string | null;
   title: string;
   tag: string; // "NOV 14 · THE DISH"
+  /** The top reaction and the total, only when the post has at least three. Same on every piece of the post. */
+  badge: { emoji: string; total: number } | null;
 };
 
 type Row = {
@@ -58,6 +62,8 @@ export async function getWallPage(offset: number, limit = WALL_PAGE): Promise<{ 
     page.map((r) => (r.post_media ? (r.post_media.thumb_path ?? (r.post_media.kind === "image" ? r.post_media.storage_path : null)) : null)),
   );
 
+  const reactions = await getReactions([...new Set(page.map((r) => r.post_id))]); // one query for the page
+
   const items = page.map((r): WallItem => {
     const m = r.post_media;
     const path = m ? (m.thumb_path ?? (m.kind === "image" ? m.storage_path : null)) : null;
@@ -72,6 +78,7 @@ export async function getWallPage(offset: number, limit = WALL_PAGE): Promise<{ 
       src: path ? (signed[path] ?? null) : null,
       title: r.posts.title,
       tag: tagFor(r.posts.happened_on, r.posts.location_text),
+      badge: wallBadge(reactions.get(r.post_id)!),
     };
   });
   return { items, hasMore };

@@ -26,7 +26,42 @@ export type PostSource = {
   date: string;
   location: string | null;
   media: { id: string; kind: "image" | "video"; width: number | null; height: number | null }[];
+  /** How many different people reacted. Never who. */
+  reactions: number;
+  /** The reaction with the most votes (its key), or null. Kept for the arranger's own use; not sent to the model. */
+  topReaction: string | null;
 };
+
+const DAY_MS = 86_400_000;
+/** Posts this young get the full recency bonus; it falls to nothing at 90 days. */
+export const RECENT_FULL_DAYS = 14;
+export const RECENT_ZERO_DAYS = 90;
+export const RECENT_BONUS = 10;
+
+/**
+ * How likely a post is to make the wall when there are more posts than fit in the prompt: two points for each
+ * person who reacted, plus up to 10 for being recent (all 10 for the last 14 days, falling evenly to 0 at 90 days).
+ */
+export function curationScore(post: Pick<PostSource, "reactions" | "date">, now: Date = new Date()): number {
+  const days = (now.getTime() - new Date(`${post.date}T12:00:00Z`).getTime()) / DAY_MS;
+  const recency =
+    days <= RECENT_FULL_DAYS ? RECENT_BONUS : days >= RECENT_ZERO_DAYS ? 0 : (RECENT_BONUS * (RECENT_ZERO_DAYS - days)) / (RECENT_ZERO_DAYS - RECENT_FULL_DAYS);
+  return post.reactions * 2 + recency;
+}
+
+/**
+ * Picks the posts to send (at most `limit`): the highest scores, ties going to the newest. The chosen posts keep
+ * their original (newest-first) order so the prompt reads the same way as before.
+ */
+export function chooseCurationPosts<T extends Pick<PostSource, "reactions" | "date">>(posts: T[], now: Date = new Date(), limit = PROMPT_POSTS): T[] {
+  if (posts.length <= limit) return posts;
+  const scored = posts.map((p, i) => ({ p, i, score: curationScore(p, now) }));
+  scored.sort((a, b) => b.score - a.score || b.p.date.localeCompare(a.p.date) || a.i - b.i);
+  return scored
+    .slice(0, limit)
+    .sort((a, b) => a.i - b.i)
+    .map((x) => x.p);
+}
 
 /** What we accept from the model. Deliberately loose, so one bad piece can't discard the rest. */
 export const arrangeOutputSchema = z.object({
@@ -54,6 +89,7 @@ export function buildArrangePrompt(
       date: p.date,
       place: p.location,
       description: p.description.slice(0, PROMPT_DESCRIPTION_CHARS),
+      reactions: p.reactions,
       media: p.media.map((m) => ({
         id: m.id,
         kind: m.kind === "video" ? "video" : "photo",

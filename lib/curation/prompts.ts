@@ -12,7 +12,10 @@ Return an ordered list of wall pieces, most eye-catching mix first. Rules:
   spelling or punctuation. You may join two copied passages with the ellipsis
   character. Keep notes under 160 characters and captions under 60.
 - Pick passages that are vivid, funny or specific. Skip logistics.
-- Never invent content. If a post has no good passage, use no text piece.`;
+- Never invent content. If a post has no good passage, use no text piece.
+- Each post has "reactions": how many different friends reacted to it. Posts with more reactions are group
+  favourites. Give them more pieces and the large size more often, and lean towards them when there isn't room
+  for everything. Never leave out a recent post only because it has few reactions yet.`;
 
 export const BLURB_SYSTEM_PROMPT = `You pick short passages from something a person wrote, to put on a photo wall.
 Return up to four passages. Rules:

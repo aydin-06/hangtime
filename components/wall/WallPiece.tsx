@@ -20,8 +20,24 @@ function Tag({ text, className = "" }: { text: string; className?: string }) {
   );
 }
 
-/** One piece of the collage, placed by `layoutWall`. Tapping it opens the post. */
-export function WallPiece({ item, at, tagged }: { item: WallItem; at: LayoutItem; tagged: boolean }) {
+/** "❤️ 12": the post's top reaction and total, from three reactions. Decoration: the post page has the real list. */
+function ReactionBadge({ badge }: { badge: NonNullable<WallItem["badge"]> }) {
+  return (
+    <span
+      aria-hidden
+      className="absolute bottom-1.5 right-1.5 z-10 inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface px-2 py-0.5 text-xs font-bold leading-none text-ink"
+    >
+      <span>{badge.emoji}</span>
+      {badge.total}
+    </span>
+  );
+}
+
+/**
+ * One piece of the collage, placed by `layoutWall`. Tapping it opens the post. `badged` is true for the one
+ * photo or note per post that carries the reaction badge.
+ */
+export function WallPiece({ item, at, tagged, badged = false }: { item: WallItem; at: LayoutItem; tagged: boolean; badged?: boolean }) {
   const style = {
     left: at.x,
     top: at.y,
@@ -53,6 +69,7 @@ export function WallPiece({ item, at, tagged }: { item: WallItem; at: LayoutItem
           <span aria-hidden className="absolute -top-3.5 left-[48%] h-6 w-[78px]" style={{ background: "rgba(242,184,75,.75)", transform: "rotate(4deg)" }} />
         )}
         {tagged && <Tag text={item.tag} className="absolute -left-2 -top-2.5" />}
+        {badged && item.badge && <ReactionBadge badge={item.badge} />}
       </Link>
     );
   }
@@ -69,6 +86,7 @@ export function WallPiece({ item, at, tagged }: { item: WallItem; at: LayoutItem
         <span className="block font-medium" style={{ fontSize: NOTE.font, lineHeight: `${NOTE.line}px` }}>
           {item.text}
         </span>
+        {badged && item.badge && <ReactionBadge badge={item.badge} />}
       </Link>
     );
   }

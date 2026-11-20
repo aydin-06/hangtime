@@ -31,11 +31,13 @@ export function ScrapbookFeed({
   initialNext,
   tripSlug,
   members,
+  meId,
 }: {
   initial: ScrapbookEntry[];
   initialNext: string | null;
   tripSlug: string | null;
   members: FeedMember[];
+  meId: string;
 }) {
   const [entries, setEntries] = useState(initial);
   const [next, setNext] = useState(initialNext);
@@ -82,7 +84,7 @@ export function ScrapbookFeed({
             <MonthHeading text={monthHeading(g.key, now)} flip={gi % 2 === 1} />
             <div className="space-y-10">
               {g.entries.map((e, i) => (
-                <PostCluster key={e.id} entry={e} index={start + i} memberCount={members.length} signedBy={names.get(e.createdBy) || null} />
+                <PostCluster key={e.id} entry={e} index={start + i} memberCount={members.length} signedBy={names.get(e.createdBy) || null} members={members} meId={meId} />
               ))}
             </div>
           </section>

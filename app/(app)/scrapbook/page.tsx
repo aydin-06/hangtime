@@ -13,7 +13,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function ScrapbookPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireMember("/scrapbook");
+  const { userId } = await requireMember("/scrapbook");
   const sp = await searchParams;
   const trip = await findTripBySlug(first(sp.trip)); // an unknown slug just shows everything
   const tripId = trip?.id ?? null;
@@ -64,6 +64,7 @@ export default async function ScrapbookPage({ searchParams }: { searchParams: Se
             initial={page.entries}
             initialNext={page.next}
             tripSlug={trip?.slug ?? null}
+            meId={userId}
             members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))}
           />
         </div>

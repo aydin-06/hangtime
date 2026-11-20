@@ -84,7 +84,7 @@ function Preview({ pieces, label = "Preview of the wall" }: { pieces: EditorPiec
               key={at.id}
               at={at}
               tagged={tagged.has(at.id)}
-              item={{ id: p.id, postId: p.postId, kind: p.kind, size: p.size, tilt: p.tilt, text: p.text, aspect: p.aspect, src: p.src, title: p.postTitle, tag: p.tag }}
+              item={{ id: p.id, postId: p.postId, kind: p.kind, size: p.size, tilt: p.tilt, text: p.text, aspect: p.aspect, src: p.src, title: p.postTitle, tag: p.tag, badge: null }}
             />
           );
         })}

@@ -1,10 +1,18 @@
 import "server-only";
 import { getSession } from "@/lib/auth";
-import { PROMPT_POSTS, type PostSource } from "@/lib/curation/arrange";
+import { PROMPT_POSTS, chooseCurationPosts, type PostSource } from "@/lib/curation/arrange";
+import { peopleWhoReacted, topReaction } from "@/lib/reactions";
+import { getReactions } from "@/lib/reactions-data";
+
+/** How many of the most recent posts are scored when choosing which ones to send. */
+const POOL = 200;
 
 export type CurationPost = PostSource & { paths: Record<string, { storage: string; thumb: string | null }> };
 
-/** The most recent visible posts with their media, for arranging. Hidden posts are never used. */
+/**
+ * The visible posts to arrange, with their media. Hidden posts are never used. When there are more than fit, the
+ * ones sent are chosen by score: reactions and recency (see `curationScore`).
+ */
 export async function getCurationPosts(limit = PROMPT_POSTS): Promise<CurationPost[]> {
   const { supabase } = await getSession();
   const { data: posts, error } = await supabase
@@ -13,10 +21,18 @@ export async function getCurationPosts(limit = PROMPT_POSTS): Promise<CurationPo
     .eq("hidden", false)
     .order("happened_on", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(POOL);
   if (error) throw error;
-  const list = (posts ?? []) as { id: string; title: string; body: string; happened_on: string; location_text: string | null }[];
-  if (list.length === 0) return [];
+  const all = (posts ?? []) as { id: string; title: string; body: string; happened_on: string; location_text: string | null }[];
+  if (all.length === 0) return [];
+
+  // One grouped query for every post in the pool, then pick which ones to send.
+  const reactions = await getReactions(all.map((p) => p.id));
+  const scored = all.map((p) => {
+    const r = reactions.get(p.id)!;
+    return { ...p, reactionCount: peopleWhoReacted(r), top: topReaction(r) };
+  });
+  const list = chooseCurationPosts(scored.map((p) => ({ ...p, reactions: p.reactionCount, date: p.happened_on })), new Date(), limit);
 
   const { data: media, error: mediaError } = await supabase
     .from("post_media")
@@ -34,6 +50,8 @@ export async function getCurationPosts(limit = PROMPT_POSTS): Promise<CurationPo
       description: p.body ?? "",
       date: p.happened_on,
       location: p.location_text,
+      reactions: p.reactionCount,
+      topReaction: p.top,
       media: mine.map((m) => ({ id: m.id, kind: m.kind, width: m.width, height: m.height })),
       paths: Object.fromEntries(mine.map((m) => [m.id, { storage: m.storage_path, thumb: m.thumb_path }])),
     };

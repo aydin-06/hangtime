@@ -5,6 +5,8 @@ import { ArrowLeft, EyeOff } from "lucide-react";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
 import { PostActions } from "@/components/posts/PostActions";
 import { PostGallery } from "@/components/posts/PostGallery";
+import { Reactions } from "@/components/posts/Reactions";
+import { getReactions } from "@/lib/reactions-data";
 import { requireMember } from "@/lib/auth";
 import { getMembers, getPost } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
@@ -22,7 +24,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   const post = await getPost(id);
   if (!post) notFound();
 
-  const members = await getMembers();
+  const [members, reactions] = await Promise.all([getMembers(), getReactions([post.id])]);
   const signed = await signPaths(post.media.flatMap((m) => [m.storage_path, m.thumb_path]));
   const author = members.find((m) => m.id === post.created_by);
   const there = members.filter((m) => post.people.includes(m.id));
@@ -74,6 +76,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       )}
 
       {post.body && <p className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{post.body}</p>}
+
+      <Reactions postId={post.id} initial={reactions.get(post.id)!} members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.color, avatarUrl: m.avatarUrl }))} meId={userId} />
 
       {post.plan_id && (
         <Link href={`/plans/${post.plan_id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline">

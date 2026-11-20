@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildArrangePrompt,
+  chooseCurationPosts,
+  curationScore,
+  PROMPT_POSTS,
   mergePinned,
   validateArrangement,
   MAX_PIECES,
@@ -19,6 +22,8 @@ const POST: PostSource = {
     { id: "m1", kind: "image", width: 800, height: 600 },
     { id: "m2", kind: "video", width: 1280, height: 720 },
   ],
+  reactions: 4,
+  topReaction: "heart",
 };
 const OTHER: PostSource = { ...POST, id: "22222222-2222-4222-8222-222222222222", media: [{ id: "m3", kind: "image", width: null, height: null }] };
 const piece = (over: Record<string, unknown>) => ({ postId: POST.id, kind: "photo", mediaId: "m1", text: null, size: "m", tilt: 2, ...over });
@@ -167,5 +172,65 @@ describe("what is sent to the model", () => {
   it("uses the plan's system prompt", () => {
     expect(ARRANGE_SYSTEM_PROMPT).toContain("Never invent content.");
     expect(ARRANGE_SYSTEM_PROMPT).toContain("at most one \"l\" in every six pieces");
+  });
+});
+
+describe("reactions in the arranging prompt", () => {
+  it("sends how many people reacted to each post, never who", () => {
+    const sent = JSON.parse(buildArrangePrompt([POST, OTHER], []));
+    expect(sent.posts[0].reactions).toBe(4);
+    expect(sent.posts[1].reactions).toBe(4);
+    expect(JSON.stringify(sent)).not.toContain("topReaction");
+    expect(Object.keys(sent.posts[0])).not.toContain("people");
+  });
+  it("tells the model that popular posts are favourites, without dropping recent ones", () => {
+    const flat = ARRANGE_SYSTEM_PROMPT.replace(/\s+/g, " ");
+    expect(flat).toContain("group favourites");
+    expect(flat).toContain("Never leave out a recent post only because it has few reactions yet");
+  });
+});
+
+describe("curationScore", () => {
+  const NOW = new Date("2026-11-19T20:00:00Z");
+  const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+  it("is two points per person who reacted, plus the recency bonus", () => {
+    expect(curationScore({ reactions: 3, date: daysAgo(2) }, NOW)).toBeCloseTo(6 + 10, 1);
+  });
+  it("gives the full 10 for the last 14 days, then falls evenly to 0 at 90 days", () => {
+    expect(curationScore({ reactions: 0, date: daysAgo(0) }, NOW)).toBe(10);
+    expect(curationScore({ reactions: 0, date: daysAgo(14) }, NOW)).toBeCloseTo(10, 0);
+    expect(curationScore({ reactions: 0, date: daysAgo(52) }, NOW)).toBeCloseTo(5, 0); // halfway between 14 and 90
+    expect(curationScore({ reactions: 0, date: daysAgo(90) }, NOW)).toBeCloseTo(0, 0);
+    expect(curationScore({ reactions: 0, date: daysAgo(200) }, NOW)).toBe(0);
+  });
+});
+
+describe("chooseCurationPosts", () => {
+  const NOW = new Date("2026-11-19T20:00:00Z");
+  const day = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+  // Newest first, as the loader returns them.
+  const make = (n: number, reactionsOf: (i: number) => number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, date: day(i * 3), reactions: reactionsOf(i) }));
+
+  it("sends everything when there are 30 or fewer", () => {
+    const posts = make(PROMPT_POSTS, () => 0);
+    expect(chooseCurationPosts(posts, NOW)).toEqual(posts);
+  });
+  it("picks 30 of 45 by score, so an old popular post beats a middling recent one", () => {
+    const posts = make(45, (i) => (i === 40 ? 12 : 0)); // p40 is 120 days old but has 12 reactions: score 24
+    const chosen = chooseCurationPosts(posts, NOW);
+    expect(chosen).toHaveLength(PROMPT_POSTS);
+    expect(chosen.map((p) => p.id)).toContain("p40");
+    // The 15 dropped are the oldest unpopular ones.
+    expect(chosen.map((p) => p.id)).not.toContain("p44");
+  });
+  it("breaks ties by the newest post", () => {
+    const posts = make(32, () => 0).map((p, i) => ({ ...p, date: day(100 + i) })); // all past 90 days, score 0 each
+    const chosen = chooseCurationPosts(posts, NOW);
+    expect(chosen.map((p) => p.id)).toEqual(posts.slice(0, PROMPT_POSTS).map((p) => p.id));
+  });
+  it("keeps the chosen posts in their original order", () => {
+    const posts = make(40, (i) => (i % 7 === 0 ? 5 : 0));
+    const ids = chooseCurationPosts(posts, NOW).map((p) => Number(p.id.slice(1)));
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
   });
 });
