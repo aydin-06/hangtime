@@ -2,6 +2,8 @@ import "server-only";
 import { getSession } from "@/lib/auth";
 import { getTrips } from "@/lib/data";
 import { SCRAPBOOK_PAGE, afterCursorFilter, encodeCursor, type Cursor } from "@/lib/scrapbook";
+import { getReactions } from "@/lib/reactions-data";
+import type { ReactionSummary } from "@/lib/reactions";
 import { signPaths } from "@/lib/signed-media";
 
 /** One adventure in the Scrapbook, ready to draw. Everything is something the post page already shows. */
@@ -14,6 +16,7 @@ export type ScrapbookEntry = {
   createdBy: string;
   trip: { slug: string; name: string } | null;
   people: string[]; // member ids
+  reactions: ReactionSummary; // counts, mine, and who reacted
   media: { id: string; kind: "image" | "video"; url: string | null; thumbUrl: string | null; width: number | null; height: number | null }[];
 };
 
@@ -78,6 +81,7 @@ export async function getScrapbookPage(cursor: Cursor | null, tripId: string | n
     page.flatMap((r) => r.post_media.flatMap((m) => (m.kind === "image" ? [m.thumb_path ?? m.storage_path] : [m.storage_path, m.thumb_path]))),
   );
   const trips = new Map((await getTrips()).map((t) => [t.id, t]));
+  const reactions = await getReactions(page.map((r) => r.id)); // one query for the whole page
 
   const entries = page.map((r): ScrapbookEntry => {
     const trip = r.trip_id ? trips.get(r.trip_id) : undefined;
@@ -90,6 +94,7 @@ export async function getScrapbookPage(cursor: Cursor | null, tripId: string | n
       createdBy: r.created_by,
       trip: trip ? { slug: trip.slug, name: trip.name } : null,
       people: r.post_people.map((p) => p.user_id),
+      reactions: reactions.get(r.id)!,
       media: r.post_media.map((m) => {
         if (m.kind === "image") {
           const url = signed[m.thumb_path ?? m.storage_path] ?? null;

@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-sun/25 via-terracotta/10 to-transparent"
       />
       <div className="relative w-full max-w-sm">
-        <p className="mb-6 text-center font-display text-4xl text-cypress">
+        <p className="mb-6 text-center font-display text-4xl text-link">
           {publicEnv.appName}
         </p>
         <div className="card-surface p-6">{children}</div>

@@ -39,7 +39,7 @@ export function ArchivedTrips({ rows, planner }: { rows: TripSummary[]; planner:
                 <p className="text-[13px] text-muted-foreground">{archivedMeta(s.trip, s.goingIds.length)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Link href={link.href} className="inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[13px] font-semibold text-cypress underline-offset-4 hover:underline">
+                <Link href={link.href} className="inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[13px] font-semibold text-link underline-offset-4 hover:underline">
                   {link.label}
                 </Link>
                 {planner && (

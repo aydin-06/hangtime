@@ -210,7 +210,7 @@ export default function CampusMap({
           </Button>
         </div>
         {showPlaces && anyMedal && (
-          <ul aria-label="Star key" className="flex w-fit items-center gap-3.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold shadow-[0_2px_8px_rgba(30,42,38,.14)]">
+          <ul aria-label="Star key" className="flex w-fit items-center gap-3.5 rounded-full border-2 border-ink bg-surface px-3 py-1.5 text-xs font-bold">
             {(
               [
                 ["gold", "1 to 3"],
@@ -341,10 +341,8 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold shadow-[0_2px_8px_rgba(30,42,38,.14)] transition-colors duration-150",
-        active
-          ? "border-cypress bg-cypress text-white"
-          : "border-line bg-surface text-muted-foreground hover:bg-sand",
+        "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink px-4 font-display text-sm font-semibold transition-colors duration-150",
+        active ? "bg-ink text-sun" : "bg-surface text-ink hover:bg-sand",
       )}
     >
       {children}

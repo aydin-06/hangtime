@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { BestTimes } from "@/components/availability/BestTimes";
 import { GroupCalendar } from "@/components/availability/GroupCalendar";
 import { Button } from "@/components/ui/button";
+import { PosterStrip } from "@/components/ui/PosterStrip";
 import { CalendarPen } from "@/components/ui/calendar-pen";
 import { requireMember } from "@/lib/auth";
 import { findFreeWindows } from "@/lib/availability";
@@ -58,14 +59,16 @@ export default async function PlanPage({ searchParams }: { searchParams: SearchP
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-3 max-lg:justify-end">
-        <h1 className="page-title max-lg:sr-only">Plan</h1>
-        <Button asChild>
-          <Link href="/plans/new">
-            <Plus /> New plan
-          </Link>
-        </Button>
-      </header>
+      <PosterStrip
+        title="Plan"
+        action={
+          <Button asChild>
+            <Link href="/plans/new">
+              <Plus /> New plan
+            </Link>
+          </Button>
+        }
+      />
 
       <BestTimes cards={cards} />
 

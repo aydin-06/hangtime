@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { MemberAvatar } from "@/components/shell/MemberAvatar";
+import { MountainScene } from "@/components/trips/MountainScene";
+import { Patch } from "@/components/ui/Patch";
 import { planColor } from "@/lib/colors";
 import type { MemberWithAvatar } from "@/lib/types";
 import type { TripSummary } from "@/lib/data";
-import { countdownPill, coverPlaceholder, goingText, notGoingText, statusChips, type Chip } from "@/lib/trip-summary";
+import { countdownPill, goingText, notGoingText, statusChips, type Chip } from "@/lib/trip-summary";
 import { fmtDay, fmtTimeShort } from "@/lib/time";
 import { tripRange } from "@/lib/trips";
 import { cn } from "@/lib/utils";
@@ -19,7 +21,6 @@ export function TripCard({ s, members, now }: { s: TripSummary; members: Map<str
   const { trip } = s;
   const pill = countdownPill(trip, now);
   const range = tripRange(trip);
-  const ph = coverPlaceholder(trip.id);
   const faces = s.goingIds.slice(0, 4).map((id) => members.get(id)).filter((m): m is MemberWithAvatar => !!m);
   const next = s.nextPlan ? new Date(s.nextPlan.startsAt) : null;
   const chips = statusChips({ hasLodging: s.hasLodging, travelIn: s.travelIn, going: s.goingIds.length, ideas: s.ideas });
@@ -28,16 +29,17 @@ export function TripCard({ s, members, now }: { s: TripSummary; members: Map<str
     <Link
       href={`/trips/${trip.slug}`}
       aria-label={`${trip.name}, ${range}, ${pill.toLowerCase()}`}
-      className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-surface text-ink no-underline shadow-[0_1px_2px_rgba(30,42,38,.06),0_8px_24px_rgba(30,42,38,.08)] transition-shadow duration-150 hover:text-ink hover:shadow-[0_2px_4px_rgba(30,42,38,.08),0_12px_28px_rgba(30,42,38,.12)]"
+      className="flex flex-col overflow-hidden rounded-[14px] border-2 border-ink bg-surface text-ink no-underline shadow-[3px_3px_0_var(--cypress)] transition-transform duration-100 hover:text-ink active:translate-x-px active:translate-y-px motion-reduce:transition-none"
     >
-      <div className="relative h-32" style={{ background: s.coverUrl ? undefined : ph.tone }}>
+      <div className="relative h-32 border-b-2 border-ink">
         {s.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.coverUrl} alt="" className="size-full object-cover" />
         ) : (
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-14" style={{ background: ph.tone2, clipPath: ph.shape }} />
+          <MountainScene id={`trip-sky-${trip.id}`} />
         )}
-        <span className="absolute left-3.5 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink">{pill}</span>
+        <span className="absolute left-3.5 top-3 rounded-full border-2 border-ink bg-surface px-2.5 py-0.5 font-display text-xs font-semibold text-ink">{pill}</span>
+        <Patch top={trip.name} bottom={trip.start_date.slice(0, 4)} className="absolute right-3 top-3" />
       </div>
 
       <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3.5">
@@ -67,7 +69,7 @@ export function TripCard({ s, members, now }: { s: TripSummary; members: Map<str
         </div>
 
         {/* Plain text, not a link: the whole card is already one */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] bg-sand px-2.5 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] border-2 border-line bg-sand px-2.5 py-2 text-[13px]">
           {next && s.nextPlan ? (
             <>
               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: planColor(s.nextPlan.color).solid }} />

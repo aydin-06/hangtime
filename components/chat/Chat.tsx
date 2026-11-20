@@ -145,7 +145,7 @@ export function Chat({ initialQuery }: { initialQuery?: string }) {
         )}
 
         {error && (
-          <div role="alert" className="rounded-2xl border border-line bg-surface p-4">
+          <div role="alert" className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
             {capMessage ? (
               <p className="text-sm">{capMessage}</p>
             ) : (

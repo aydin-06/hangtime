@@ -75,7 +75,7 @@ export function HomePin({
       </p>
       {home ? (
         <div className="flex items-center gap-3 rounded-xl bg-sand p-4">
-          <HomeIcon className="size-5 text-cypress" aria-hidden />
+          <HomeIcon className="size-5 text-link" aria-hidden />
           <span className="flex-1 font-medium">{home.label}</span>
         </div>
       ) : (

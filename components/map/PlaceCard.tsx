@@ -36,7 +36,7 @@ export function PlaceCard({
   const chip = medalChipText(rank);
   return (
     <div
-      className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(30,42,38,.14)]"
+      className="flex flex-col gap-2.5 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 shadow-[0_8px_24px_rgba(30,42,38,.14)]"
       role="dialog"
       aria-label={place.name}
     >

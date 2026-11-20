@@ -1,3 +1,4 @@
+import { Reactions, type ReactionMember } from "@/components/posts/Reactions";
 import { DateTag, FilmStrip, FramedPhoto, HandTitle, IndexCard, StickyNote, Tape, TripChip, TurnoutStamp } from "@/components/scrapbook/pieces";
 import { heightRatioFor, layoutCluster, likelyCut, ratioOf } from "@/lib/scrapbook/cluster";
 import { entryTag } from "@/lib/scrapbook";
@@ -14,11 +15,15 @@ export function PostCluster({
   index,
   memberCount,
   signedBy,
+  members,
+  meId,
 }: {
   entry: ScrapbookEntry;
   index: number;
   memberCount: number;
   signedBy: string | null; // the poster's first name, for the signature
+  members: ReactionMember[];
+  meId: string;
 }) {
   const body = e.body.trim();
   const L = layoutCluster({
@@ -53,11 +58,14 @@ export function PostCluster({
       </div>
     );
 
+  const reactions = <Reactions postId={e.id} initial={e.reactions} members={members} meId={meId} className="mx-1 mt-3" />;
+
   // No photos: the story leads, with the date tag on it.
   if (!lead) {
     return (
       <article aria-labelledby={titleId} className="relative pt-3" style={{ transform: `translateX(${L.nudgeX}px)` }}>
         {story}
+        {reactions}
         {e.trip && <TripChip slug={e.trip.slug} name={e.trip.name} deg={L.tagTilt} className={cn("mt-3", L.story === "note" && "ml-1")} />}
         {L.stamp && <span className="sr-only">{there} of {memberCount} were there.</span>}
       </article>
@@ -122,7 +130,10 @@ export function PostCluster({
   return (
     <article aria-labelledby={titleId} className="relative pt-3 md:grid md:grid-cols-[56fr_44fr] md:items-center md:gap-6" style={{ transform: `translateX(${L.nudgeX}px)` }}>
       <div className={cn(right && "md:order-2")}>{photos}</div>
-      <div className={cn("mt-2 md:mt-0", right && "md:order-1")}>{story}</div>
+      <div className={cn("mt-2 md:mt-0", right && "md:order-1")}>
+        {story}
+        {reactions}
+      </div>
     </article>
   );
 }

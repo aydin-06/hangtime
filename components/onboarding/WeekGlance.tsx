@@ -17,7 +17,7 @@ export function WeekGlance({ weekStart, days }: { weekStart: string; days: Inter
     <div
       role="img"
       aria-label={`Your week, Monday to Sunday, 8 AM to midnight. ${busy === 0 ? "No busy times." : `${busy} busy ${busy === 1 ? "stretch" : "stretches"}, shown in grey.`}`}
-      className="rounded-2xl border border-line bg-surface p-3"
+      className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3"
     >
       <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-x-1">
         <span />

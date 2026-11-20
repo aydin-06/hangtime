@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
-/** Title (Fraunces 28) and one line of muted help (Figtree 15), as on every welcome board. */
+/** Title (Fredoka 28) and one line of muted help (Nunito 15), as on every welcome board. */
 export function WelcomeHeading({ title, help, className }: { title: string; help?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("space-y-2", className)}>
@@ -10,9 +11,8 @@ export function WelcomeHeading({ title, help, className }: { title: string; help
   );
 }
 
-/** The main button: 52 px tall, full width, cypress pill. */
-export const WELCOME_PRIMARY =
-  "inline-flex h-[52px] w-full items-center justify-center rounded-full bg-cypress px-6 text-base font-semibold text-white no-underline transition-colors duration-150 hover:bg-cypress/90 hover:text-white disabled:opacity-60";
+/** The main button: 52 px tall, full width, the shared teal button with its coral offset shadow. */
+export const WELCOME_PRIMARY = buttonVariants({ size: "lg", className: "h-[52px] w-full px-6 text-base text-white no-underline hover:text-white" });
 /** The text button under it. */
 export const WELCOME_TEXT_BUTTON =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold text-cypress no-underline hover:underline underline-offset-4";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold text-link no-underline hover:underline underline-offset-4";

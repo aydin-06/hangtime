@@ -223,7 +223,7 @@ export function AdminPanel({
             >
               <Send className="size-4" aria-hidden /> Send to WhatsApp
             </a>
-            <Button type="button" variant="ghost" className="text-cypress" onClick={copyInvite}>
+            <Button type="button" variant="ghost" className="text-link" onClick={copyInvite}>
               {inviteCopied ? <Check /> : <Copy />} {inviteCopied ? "Copied" : "Copy message"}
             </Button>
           </div>

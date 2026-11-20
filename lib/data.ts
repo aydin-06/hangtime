@@ -14,6 +14,7 @@ import { clipToDay, earlyTail, ownedManual, type ImportedInterval, type ManualIn
 import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
 import { countdownLabel, tripRange, tripStatus, type TripLike } from "@/lib/trips";
 import { describeChange, type ChangeView } from "@/lib/trip-diff";
+import type { TripCosts } from "@/lib/trips/costs";
 import type {
   BusyBlockRow,
   CalendarImport,
@@ -413,6 +414,7 @@ export type TripRow = TripLike & {
   destination: string | null;
   summary: string | null;
   cover_path: string | null;
+  currency: string; // the one currency this trip's costs use, a three-letter code
 };
 
 export type TripMenuItem = { slug: string; name: string; range: string; countdown: string };
@@ -422,7 +424,7 @@ export const getTrips = cache(async (): Promise<TripRow[]> => {
   const { supabase } = await getSession();
   const { data, error } = await supabase
     .from("trips")
-    .select("id, slug, name, destination, summary, cover_path, start_date, end_date, timezone, archived_at")
+    .select("id, slug, name, destination, summary, cover_path, currency, start_date, end_date, timezone, archived_at")
     .order("start_date", { ascending: true });
   if (error) throw error;
   return (data ?? []) as TripRow[];
@@ -543,6 +545,54 @@ export async function getTripDetail(slug: string, userId: string, isPlanner = fa
         .slice(0, 5),
     },
     waiting: (waitingRes as { count: number | null }).count ?? 0,
+  };
+}
+
+/** One trip's costs: every expense with its shares, every recorded payment, and the trip's currency. */
+export async function getTripCosts(tripId: string, currency: string): Promise<TripCosts> {
+  const { supabase } = await getSession();
+  const [expenses, payments] = await Promise.all([
+    supabase
+      .from("trip_expenses")
+      .select("id, description, amount_cents, paid_by, spent_on, created_by, created_at, trip_expense_shares(user_id, share_cents)")
+      .eq("trip_id", tripId)
+      .order("spent_on", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("trip_settlements").select("id, from_user, to_user, amount_cents, created_by, created_at").eq("trip_id", tripId).order("created_at", { ascending: false }),
+  ]);
+  if (expenses.error) throw expenses.error;
+  if (payments.error) throw payments.error;
+  type ExpenseRow = {
+    id: string;
+    description: string;
+    amount_cents: number;
+    paid_by: string;
+    spent_on: string;
+    created_by: string | null;
+    created_at: string;
+    trip_expense_shares: { user_id: string; share_cents: number }[];
+  };
+  type PaymentRow = { id: string; from_user: string; to_user: string; amount_cents: number; created_by: string | null; created_at: string };
+  return {
+    currency,
+    expenses: ((expenses.data ?? []) as unknown as ExpenseRow[]).map((e) => ({
+      id: e.id,
+      description: e.description,
+      amountCents: e.amount_cents,
+      paidBy: e.paid_by,
+      spentOn: e.spent_on,
+      createdBy: e.created_by,
+      createdAt: e.created_at,
+      shares: (e.trip_expense_shares ?? []).map((s) => ({ userId: s.user_id, shareCents: s.share_cents })),
+    })),
+    payments: ((payments.data ?? []) as PaymentRow[]).map((p) => ({
+      id: p.id,
+      from: p.from_user,
+      to: p.to_user,
+      cents: p.amount_cents,
+      createdBy: p.created_by,
+      createdAt: p.created_at,
+    })),
   };
 }
 

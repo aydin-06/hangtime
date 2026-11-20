@@ -136,7 +136,7 @@ export function DateJump({
             <span>{shown}</span>
             <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
           </PopoverTrigger>
-          <Link href={jumpHref} scroll={false} className="-mt-1 text-xs text-cypress underline-offset-4 hover:underline lg:text-sm">
+          <Link href={jumpHref} scroll={false} className="-mt-1 text-xs text-link underline-offset-4 hover:underline lg:text-sm">
             {jumpLabel}
           </Link>
         </div>
@@ -152,7 +152,7 @@ export function DateJump({
           e.preventDefault();
           cells.current.get(focus)?.focus();
         }}
-        className="w-[min(340px,calc(100vw-28px))] gap-2.5 rounded-[20px] border-0 bg-surface p-3.5 pb-3 shadow-[0_14px_36px_rgba(30,42,38,.25)] ring-0"
+        className="w-[min(340px,calc(100vw-28px))] gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-3.5 pb-3 shadow-[3px_3px_0_var(--ink)] ring-0"
       >
         <PopoverArrow width={16} height={8} className="fill-surface" />
         <div className="flex items-center justify-between">
@@ -232,7 +232,7 @@ export function DateJump({
           <button
             type="button"
             onClick={() => go(jumpHref)}
-            className="min-h-11 rounded-full bg-sand px-3.5 text-sm font-semibold text-cypress transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-cypress focus-visible:outline-none"
+            className="min-h-11 rounded-full bg-sand px-3.5 text-sm font-semibold text-link transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-cypress focus-visible:outline-none"
           >
             {jumpLabel}
           </button>

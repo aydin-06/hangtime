@@ -394,7 +394,7 @@ export function ManualWeekGrid({
         <div className="text-center">
           <p className="text-base font-semibold">{fmtWeekRange(weekStart)}</p>
           {!isCurrentWeek && (
-            <Link href={thisWeekHref} replace scroll={false} className="text-sm text-cypress underline-offset-4 hover:underline">
+            <Link href={thisWeekHref} replace scroll={false} className="text-sm text-link underline-offset-4 hover:underline">
               This week
             </Link>
           )}
@@ -530,7 +530,7 @@ export function ManualWeekGrid({
                       info.kind === "imported"
                         ? {
                             backgroundImage:
-                              "repeating-linear-gradient(135deg, transparent 0 4px, rgba(47,93,80,.30) 4px 8px)",
+                              "repeating-linear-gradient(135deg, transparent 0 4px, rgba(12,124,141,.30) 4px 8px)",
                           }
                         : undefined
                     }
@@ -561,7 +561,7 @@ export function ManualWeekGrid({
       {/* Popover for a tapped block */}
       <Popover open={!!editor} onOpenChange={(o) => !o && setEditor(null)}>
         {editor && <Anchor rect={editor.rect} />}
-        <PopoverContent align="center" className="w-80 rounded-2xl border border-line bg-surface p-4">
+        <PopoverContent align="center" className="w-80 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
           {editor?.type === "manual" && (
             <form
               onSubmit={(e) => {
@@ -606,7 +606,7 @@ export function ManualWeekGrid({
               </Button>
               <p className="text-xs text-muted-foreground">
                 To change it for good,{" "}
-                <Link href={weeklyModeHref} replace className="font-semibold text-cypress underline-offset-4 hover:underline">
+                <Link href={weeklyModeHref} replace className="font-semibold text-link underline-offset-4 hover:underline">
                   use weekly mode
                 </Link>
                 .
@@ -631,7 +631,7 @@ export function ManualWeekGrid({
       {/* Popover for a tapped date */}
       <Popover open={!!dayMenu} onOpenChange={(o) => !o && setDayMenu(null)}>
         {dayMenu && <Anchor rect={dayMenu.rect} />}
-        <PopoverContent align="center" className="w-80 rounded-2xl border border-line bg-surface p-4">
+        <PopoverContent align="center" className="w-80 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
           {dayMenu && (
             <div className="space-y-3">
               <p className="font-semibold">{fmtDateKey(days[dayMenu.day].dateKey, "EEEE, MMM d")}</p>
@@ -718,7 +718,7 @@ function TimeFields({
       </div>
       {overnight && !("error" in range) && (
         <p className="flex items-center gap-1.5 text-sm text-ink">
-          <Moon className="size-4 text-cypress" aria-hidden /> Overnight: ends {describeEnd(range.end)}
+          <Moon className="size-4 text-link" aria-hidden /> Overnight: ends {describeEnd(range.end)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -762,7 +762,7 @@ function Legend() {
       <li className={item}>
         <span
           className={cn(sw, "bg-cypress/25")}
-          style={{ backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, rgba(47,93,80,.30) 3px 6px)" }}
+          style={{ backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, rgba(12,124,141,.30) 3px 6px)" }}
         />{" "}
         From a calendar
       </li>

@@ -64,7 +64,7 @@ export function PostActions({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+    <div className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
       <div className="flex flex-wrap gap-2">
         {canEdit && (
           <>

@@ -1,64 +1,100 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus, Sparkles, Sunset } from "lucide-react";
 import { ComingUp, buildComingUp } from "@/components/home/ComingUp";
+import { HomeTripCard } from "@/components/home/HomeTripCard";
+import { PosterHeader } from "@/components/home/PosterHeader";
 import { SuggestionForm } from "@/components/suggestions/SuggestionForm";
+import { Button } from "@/components/ui/button";
+import { WaveMark } from "@/components/ui/WaveMark";
 import { Wall } from "@/components/wall/Wall";
 import { requireMember } from "@/lib/auth";
-import { getGroup, getPlans, getTrips } from "@/lib/data";
-import { SCHEDULER_NAME } from "@/lib/names";
+import { countNewSuggestions, getAvailabilityData, getGroup, getMembers, getPlaces, getPlans, getTripSummaries } from "@/lib/data";
+import { datePillText, friendsFreeTonight, greetingFor, tonightLine } from "@/lib/home-header";
+import { publicEnv } from "@/lib/env";
+import { firstName } from "@/lib/scrapbook";
+import { sunsetToday } from "@/lib/sun";
+import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
+import { tripStatus } from "@/lib/trips";
 import { getWallPage } from "@/lib/wall/data";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
   const { profile, userId } = await requireMember("/");
-  const [group, plans, trips, wall] = await Promise.all([getGroup(), getPlans(), getTrips(), getWallPage(0)]);
-  const cards = buildComingUp(plans, trips, new Date(), userId);
+  const now = new Date();
+  const todayKey = ptDateKey(now);
+  const [group, plans, places, members, trips, wall, availability, newSuggestions] = await Promise.all([
+    getGroup(),
+    getPlans(),
+    getPlaces(),
+    getMembers(),
+    getTripSummaries(now),
+    getWallPage(0),
+    // Tonight only: five o'clock to midnight, Pacific.
+    getAvailabilityData(ptToDate(todayKey, 17 * 60), ptToDate(addDaysKey(todayKey, 1), 0)),
+    profile.is_admin ? countNewSuggestions() : Promise.resolve(0),
+  ]);
+  const cards = buildComingUp(plans, { places, members }, now, userId);
+  const me = members.find((m) => m.id === userId);
+  const nextTrip = trips.filter((t) => !t.trip.archived_at && tripStatus(t.trip, now) !== "past").sort((a, b) => a.trip.start_date.localeCompare(b.trip.start_date))[0];
+  const daysAway = nextTrip ? Math.round((ptToDate(nextTrip.trip.start_date, 0).getTime() - ptToDate(todayKey, 0).getTime()) / 86_400_000) : 0;
+  const line = tonightLine(friendsFreeTonight(availability, userId, now), sunsetToday(now, group.center_lat, group.center_lng), now);
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <h1 className="sr-only">Home</h1>
+      <PosterHeader
+        appName={publicEnv.appName}
+        me={{ name: profile.display_name, color: profile.color, avatarUrl: me?.avatarUrl ?? null }}
+        newSuggestions={newSuggestions}
+        greeting={greetingFor(now)}
+        firstName={firstName(profile.display_name)}
+        datePill={datePillText(now)}
+      />
+
+      {/* The line under the poster */}
+      <p className="flex items-center gap-2.5 text-[0.9375rem] font-bold">
+        <span aria-hidden className="flex size-[34px] shrink-0 items-center justify-center rounded-full border-2 border-ink bg-sun">
+          <Sunset className="size-[18px]" />
+        </span>
+        {line}
+      </p>
+
+      {/* Main buttons */}
+      <div className="flex gap-2.5">
+        <Button asChild size="lg" className="h-[54px] flex-1 text-[1.0625rem]">
+          <Link href="/scheduler">
+            <Sparkles aria-hidden className="size-5" /> Find a hangtime
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-[54px] px-[18px] text-base">
+          <Link href="/ask">Ask</Link>
+        </Button>
+      </div>
 
       <ComingUp cards={cards} />
 
-      {/* Scheduler button, from concept A */}
-      <Link
-        href="/scheduler"
-        className="flex h-14 items-center justify-between rounded-full bg-cypress pl-5 pr-2 text-white no-underline transition-colors duration-150 hover:bg-cypress/90 hover:text-white"
-      >
-        <span className="flex flex-col">
-          <span className="font-display text-lg leading-[1.1]">{SCHEDULER_NAME}</span>
-          <span className="text-xs text-[#D5E0D2]">Update your schedule, make a plan</span>
-        </span>
-        <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-paper text-cypress">
-          <ArrowRight className="size-5" />
-        </span>
-      </Link>
+      {nextTrip && <HomeTripCard s={nextTrip} daysAway={daysAway} now={now} />}
 
-      {/* Collage wall, from concept C: sand, edge to edge on phones */}
-      <section aria-labelledby="wall-title" className="-mx-5 bg-sand px-5 pb-10 pt-5 lg:mx-0 lg:rounded-3xl lg:px-8">
+      {/* The wall: outlined polaroids on sand, edge to edge on phones */}
+      <section aria-labelledby="wall-title" className="-mx-5 bg-sand px-5 pb-10 pt-5 lg:mx-0 lg:rounded-[14px] lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">{group.name}</p>
-            <h2 id="wall-title" className="font-display text-[1.75rem] leading-tight text-ink">
-              Scrapbook highlights
+            <p className="text-sm font-semibold text-muted-foreground">{group.name}</p>
+            <h2 id="wall-title" className="section-label mt-1">
+              Lately <WaveMark />
             </h2>
           </div>
           <div className="flex gap-2">
-            <Link
-              href="/posts/new"
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[0.9375rem] font-semibold text-white no-underline transition-opacity duration-150 hover:text-white hover:opacity-90"
-            >
-              <Plus className="size-4" aria-hidden /> Add
-            </Link>
-            {profile.is_admin && (
-              <Link
-                href="/wall/edit"
-                className="inline-flex h-11 items-center rounded-full border border-ink px-5 text-[0.9375rem] font-semibold text-ink no-underline transition-colors duration-150 hover:bg-ink/5"
-              >
-                Arrange
+            <Button asChild size="sm" className="rounded-full">
+              <Link href="/posts/new">
+                <Plus aria-hidden /> Add
               </Link>
+            </Button>
+            {profile.is_admin && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/wall/edit">Arrange</Link>
+              </Button>
             )}
           </div>
         </div>

@@ -324,7 +324,7 @@ export function WeekGrid({ initialBlocks }: { initialBlocks: Block[] }) {
             />
           </PopoverAnchor>
         )}
-        <PopoverContent align="center" className="w-72 rounded-2xl border border-line bg-surface p-4">
+        <PopoverContent align="center" className="w-72 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4">
           {editor && (
             <form
               onSubmit={(e) => {

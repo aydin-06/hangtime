@@ -31,7 +31,7 @@ export function PlanningMeetings({
       </h2>
 
       {upcoming.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">No planning meeting scheduled yet.</p>
+        <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 text-sm text-muted-foreground">No planning meeting scheduled yet.</p>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {upcoming.map((p) => (

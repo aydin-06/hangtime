@@ -10,12 +10,12 @@ type Person = { id: string; name: string; color: string; avatarUrl?: string | nu
 
 /** The small key at the left of a filter chip: what that layer looks like on the calendar. */
 function Key({ kind }: { kind: "free" | "confirmed" | "proposed" }) {
-  if (kind === "free") return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] bg-[#6E9A88]" />;
-  if (kind === "confirmed") return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] bg-[#C2552D]" />;
-  return <span aria-hidden className="block size-3 shrink-0 rounded-[3px] border-[1.5px] border-dashed border-[#8C5FA8] bg-white" />;
+  if (kind === "free") return <span aria-hidden className="block size-3 shrink-0 rounded-[4px] bg-[#5FC1C4]" />;
+  if (kind === "confirmed") return <span aria-hidden className="block size-3 shrink-0 rounded-[4px] bg-terracotta" />;
+  return <span aria-hidden className="block size-3 shrink-0 rounded-[4px] border-[1.5px] border-dashed border-ink bg-surface" />;
 }
 
-/** A show/hide chip. On: white with an ink border. Off: no fill, a faint border, muted text, key at 35%. */
+/** A show/hide chip. On: shell with a 2 px deep-sea outline. Off: no fill, a faint outline, muted text, key at 35%. */
 export function FilterChip({
   kind,
   label,
@@ -33,8 +33,8 @@ export function FilterChip({
       aria-pressed={on}
       onClick={onToggle}
       className={cn(
-        "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-9",
-        on ? "border-ink bg-white text-ink" : "border-line bg-transparent text-muted-foreground hover:bg-sand",
+        "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border-2 px-3 font-display text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-10",
+        on ? "border-ink bg-surface text-ink" : "border-line bg-transparent text-muted-foreground hover:bg-sand",
       )}
     >
       <span className={cn("flex", !on && "opacity-35")}>
@@ -45,7 +45,7 @@ export function FilterChip({
   );
 }
 
-/** The fewest people who must be free for a tile to show in green. */
+/** The fewest people who must be free for a tile to show in teal. */
 export function MinFreeSlider({
   value,
   max,
@@ -71,7 +71,7 @@ export function MinFreeSlider({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-11 w-[92px] cursor-pointer accent-[#2F5D50] disabled:cursor-default lg:h-9"
+        className="h-11 w-[92px] cursor-pointer accent-cypress disabled:cursor-default lg:h-9"
       />
       <span className="w-[62px] text-[0.8125rem] font-semibold tabular-nums text-ink" aria-live="polite">
         {sliderLabel(value, max)}
@@ -100,8 +100,8 @@ export function PeopleFilter({
         <button
           type="button"
           className={cn(
-            "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-9",
-            limited ? "border-ink bg-white text-ink" : "border-line bg-transparent text-ink hover:bg-sand",
+            "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border-2 px-3.5 font-display text-[0.8125rem] font-semibold transition-colors duration-150 lg:h-10",
+            limited ? "border-ink bg-surface text-ink" : "border-line bg-transparent text-ink hover:bg-sand",
           )}
         >
           {label}
@@ -110,7 +110,7 @@ export function PeopleFilter({
       <PopoverContent align="end" className="max-h-[70dvh] w-64 overflow-y-auto p-2">
         <div className="flex items-center justify-between px-2 pb-1">
           <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Limit to</p>
-          <button type="button" onClick={onClear} disabled={!limited} className="min-h-8 text-xs font-semibold text-cypress disabled:opacity-40">
+          <button type="button" onClick={onClear} disabled={!limited} className="min-h-8 text-xs font-semibold text-link disabled:opacity-40">
             Everyone
           </button>
         </div>
@@ -127,7 +127,7 @@ export function PeopleFilter({
                 >
                   <MemberAvatar name={m.name} color={m.color} size={28} src={m.avatarUrl} />
                   <span className="flex-1 truncate">{m.name}</span>
-                  {on && <Check className="size-4 text-cypress" aria-hidden />}
+                  {on && <Check className="size-4 text-link" aria-hidden />}
                 </button>
               </li>
             );

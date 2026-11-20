@@ -48,6 +48,27 @@ export function Wall({
     return out;
   }, [items]);
 
+  // One photo, video or note per post carries the reaction badge (the first, never a caption).
+  const badgedIds = useMemo(() => {
+    const seen = new Set<string>();
+    const out = new Set<string>();
+    for (const it of items) {
+      if (it.kind !== "caption" && !seen.has(it.postId)) {
+        seen.add(it.postId);
+        out.add(it.id);
+      }
+    }
+    return out;
+  }, [items]);
+
+  // Photo frames take their shadow colour in turn (coral, teal, palm), in wall order.
+  const accentOf = useMemo(() => {
+    const out = new Map<string, number>();
+    let n = 0;
+    for (const it of items) if (it.kind === "photo" || it.kind === "video") out.set(it.id, n++ % 3);
+    return out;
+  }, [items]);
+
   const layout = useMemo(() => {
     if (width <= 0) return null;
     const inputs: LayoutInput[] = items.map((it) => ({
@@ -92,7 +113,7 @@ export function Wall({
       <div ref={box} className="relative w-full" style={{ height: layout?.height ?? 320 }}>
         {layout?.items.map((at) => {
           const item = byId.get(at.id);
-          return item ? <WallPiece key={at.id} item={item} at={at} tagged={taggedIds.has(at.id)} /> : null;
+          return item ? <WallPiece key={at.id} item={item} at={at} tagged={taggedIds.has(at.id)} badged={badgedIds.has(at.id)} accent={accentOf.get(at.id) ?? 0} /> : null;
         })}
       </div>
       {moreHref && (

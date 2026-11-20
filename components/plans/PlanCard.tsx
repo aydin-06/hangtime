@@ -54,7 +54,7 @@ export function PlanCard({
           </h3>
           <StatusBadge status={plan.status} />
         </div>
-        <p className="mt-1 text-sm font-medium text-cypress">
+        <p className="mt-1 text-sm font-medium text-link">
           {fmtRange(new Date(plan.starts_at), new Date(plan.ends_at))}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">

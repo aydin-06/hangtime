@@ -202,7 +202,7 @@ export function ScreenshotImport({
 
         <ul className="space-y-3" aria-label="Busy times found">
           {drafts.map((d) => (
-            <li key={d.id} className="space-y-2.5 rounded-2xl border border-line bg-surface p-3">
+            <li key={d.id} className="space-y-2.5 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3">
               <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
                   <Label htmlFor={`${d.id}-day`} className="text-xs text-muted-foreground">
@@ -334,14 +334,14 @@ export function ScreenshotImport({
             dragging ? "border-cypress bg-sand" : "border-line bg-surface",
           )}
         >
-          <ImageUp className="size-8 text-cypress" aria-hidden />
+          <ImageUp className="size-8 text-link" aria-hidden />
           <Button type="button" size="lg" onClick={() => input.current?.click()}>
             Choose a screenshot
           </Button>
           <p className="text-sm text-muted-foreground max-lg:hidden">or paste or drop one here</p>
         </div>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-3">
+        <div className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {preview && <img src={preview} alt="The screenshot you chose" className="mx-auto max-h-80 w-auto max-w-full rounded-lg border border-line object-contain" />}
           <p className="truncate text-center text-sm text-muted-foreground">{file.name}</p>

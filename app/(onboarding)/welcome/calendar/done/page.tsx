@@ -45,7 +45,7 @@ export default async function CalendarAddedPage({ searchParams }: { searchParams
       />
 
       <p className="mt-4 flex items-center gap-3 rounded-2xl bg-[#E8F0EA] p-3">
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#CFE0D4] text-cypress">
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#CFE0D4] text-link">
           <Check className="size-5" />
         </span>
         <span className="text-sm leading-snug">

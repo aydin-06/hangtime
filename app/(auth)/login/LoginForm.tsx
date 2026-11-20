@@ -48,7 +48,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
   if (sentTo) {
     return (
       <div className="mt-6 text-center" role="status">
-        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-cypress/10 text-cypress">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-cypress/10 text-link">
           <MailCheck className="size-6" aria-hidden />
         </span>
         <h2 className="mt-4 text-xl">Check your email</h2>

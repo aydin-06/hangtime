@@ -3,14 +3,14 @@ import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Neutral tones from the concept, shown behind photos while they load and for missing images (same as the Home wall).
-const TONES = ["#E4D5BA", "#C9D9D6", "#D5E0D2", "#A9C4B4"];
+const TONES = ["#F1DDB4", "#C9E3E0", "#E7F4F1", "#B5E3DE"];
 export const toneFor = (id: string) => TONES[id.charCodeAt(id.length - 1) % TONES.length];
 
 const tilt = (deg: number) => ({ "--tilt": `${deg}deg` }) as React.CSSProperties;
 
 /** A strip of yellow tape. Decoration only. */
 export function Tape({ className, deg = 8, style }: { className?: string; deg?: number; style?: React.CSSProperties }) {
-  return <span aria-hidden className={cn("pointer-events-none absolute block", className)} style={{ background: "rgba(242,184,75,.75)", transform: `rotate(${deg}deg)`, ...style }} />;
+  return <span aria-hidden className={cn("pointer-events-none absolute block", className)} style={{ background: "rgba(255,201,60,.75)", transform: `rotate(${deg}deg)`, ...style }} />;
 }
 
 /** "NOV 14 · THE DISH": the terracotta date tag, taped on. Decoration: the story carries the accessible text. */
@@ -42,7 +42,7 @@ export function TurnoutStamp({ there, total, className, style }: { there: number
 export function PlayBadge() {
   return (
     <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-      <span className="flex size-11 items-center justify-center rounded-full text-white" style={{ background: "rgba(30,42,38,.7)" }}>
+      <span className="flex size-11 items-center justify-center rounded-full text-white" style={{ background: "rgba(14,59,74,.7)" }}>
         <Play className="size-5 translate-x-px fill-current" />
       </span>
     </span>
@@ -100,7 +100,7 @@ export function FramedPhoto({
     <Link
       href={href}
       aria-label={label}
-      className={cn("scrap-piece scrap-frame-shadow relative box-border block bg-white p-2 outline-offset-4 focus-visible:outline-2 focus-visible:outline-cypress", className)}
+      className={cn("scrap-piece scrap-frame-shadow relative box-border block border-2 border-ink bg-surface p-2 outline-offset-4 focus-visible:outline-2 focus-visible:outline-cypress", className)}
       style={tilt(deg)}
     >
       <Media item={item} alt={label ? "" : alt} eager={eager} ratio={ratio} />
@@ -140,7 +140,7 @@ export function FilmStrip({
           )}
           {it.kind === "video" && (
             <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-              <span className="flex size-7 items-center justify-center rounded-full text-white" style={{ background: "rgba(30,42,38,.7)" }}>
+              <span className="flex size-7 items-center justify-center rounded-full text-white" style={{ background: "rgba(14,59,74,.7)" }}>
                 <Play className="size-3.5 translate-x-px fill-current" />
               </span>
             </span>
@@ -162,7 +162,7 @@ export function TripChip({ slug, name, deg, className }: { slug: string; name: s
     <Link
       href={`/scrapbook?trip=${slug}`}
       className={cn(
-        "scrap-piece relative z-30 inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink no-underline shadow-[0_2px_8px_rgba(30,42,38,.18)] after:absolute after:-inset-2 after:content-[''] hover:text-ink",
+        "scrap-piece relative z-30 inline-flex items-center rounded-full border-2 border-ink bg-surface px-3 py-1 text-xs font-bold text-ink no-underline after:absolute after:-inset-2 after:content-[''] hover:text-ink",
         className,
       )}
       style={tilt(deg)}
@@ -172,7 +172,7 @@ export function TripChip({ slug, name, deg, className }: { slug: string; name: s
   );
 }
 
-const SIGN = "scrap-hand text-[20px] leading-none text-[#2C4A70]";
+const SIGN = "scrap-hand text-[20px] leading-none text-[#1E4A7A]";
 
 /** The poster's first name as a handwritten signature. */
 export function Signature({ name, className }: { name: string | null; className?: string }) {
@@ -214,7 +214,7 @@ export function IndexCard({
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <Signature name={name} />
         {cut && (
-          <Link href={href} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-cypress underline-offset-4 hover:underline">
+          <Link href={href} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-link underline-offset-4 hover:underline">
             Keep reading
           </Link>
         )}

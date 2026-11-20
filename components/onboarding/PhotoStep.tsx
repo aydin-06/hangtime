@@ -51,7 +51,7 @@ export function PhotoStep({ userId, name, color, avatarUrl }: { userId: string; 
             <p>Map pin</p>
           </div>
           <div className="space-y-1.5">
-            <div className="mx-auto flex h-10 w-[72px] items-center justify-center gap-0.5 rounded-lg bg-[#6E9A88]">
+            <div className="mx-auto flex h-10 w-[72px] items-center justify-center gap-0.5 rounded-lg bg-[#5FC1C4]">
               <MemberAvatar name={name} color={color} size={20} src={src} ring />
               <MemberAvatar name="J" color="#6C8F3C" size={20} ring />
               <span className="rounded-full bg-white px-1 text-[0.625rem]">+3</span>

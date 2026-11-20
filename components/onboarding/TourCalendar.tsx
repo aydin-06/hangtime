@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  */
 
 const SPAN = GRID_END_MIN - GRID_START_MIN;
-const GREENS = ["#D5E0D2", "#A9C4B4", "#6E9A88", "#2F5D50"] as const;
-const FACES = ["#D9673F", "#6C8F3C", "#4B7BB5", "#8C5FA8", "#C2577A", "#5FA39A"];
+const GREENS = ["#E7F4F1", "#B5E3DE", "#5FC1C4", "#0C7C8D"] as const;
+const FACES = ["#FF6B4A", "#6C8F3C", "#4B7BB5", "#8C5FA8", "#C2577A", "#5FA39A"];
 const H = 15; // hour label rows: 9a, 12p, 3p, 6p, 9p
 const HOURS = [
   { at: 540, t: "9a" },
@@ -119,7 +119,7 @@ export function TourCalendar({
               </span>
             ))}
           </div>
-          <div className="relative col-span-7 rounded-md bg-[#F3ECDF]" style={{ height: H * 14 }}>
+          <div className="relative col-span-7 rounded-md bg-[#FBE6BF]" style={{ height: H * 14 }}>
             {Array.from({ length: 7 }, (_, d) => (
               <span key={d} className="absolute inset-y-0 w-px bg-white/70" style={{ left: `${(d / 7) * 100}%` }} />
             ))}
@@ -137,15 +137,15 @@ export function TourCalendar({
               return (
                 <span
                   key={i}
-                  className={cn("absolute z-10 overflow-hidden rounded-[4px] p-[2px] text-[6px] font-bold leading-[1.1]", p.proposed ? "border border-dashed" : "text-white shadow-[0_2px_5px_rgba(30,42,38,.35)]")}
+                  className={cn("absolute z-10 overflow-hidden rounded-[4px] p-[2px] text-[6px] font-bold leading-[1.1]", p.proposed ? "border border-dashed border-ink" : "border border-ink shadow-[1px_1px_0_var(--ink)]")}
                   style={{
                     left: `calc(${(p.d / 7) * 100}% + 1px)`,
                     width: `calc(${100 / 7}% - 2px)`,
                     top: pct(p.s),
                     height: `calc(${pct(p.e)} - ${pct(p.s)})`,
                     ...(p.proposed
-                      ? { borderColor: c.solid, color: c.ink, background: "repeating-linear-gradient(135deg,#fff,#fff 3px,#EFE6F4 3px,#EFE6F4 5px)" }
-                      : { background: c.solid }),
+                      ? { color: "var(--ink)", background: "repeating-linear-gradient(45deg, rgba(255,201,60,.35) 0 2px, transparent 2px 6px), var(--surface)" }
+                      : { background: c.solid, color: c.onSolid }),
                   }}
                 >
                   {p.title}

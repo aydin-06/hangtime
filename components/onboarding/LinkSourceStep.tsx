@@ -132,7 +132,7 @@ export function LinkSourceStep({ source, includeTitles }: { source: HowTo["id"];
                 <button
                   type="button"
                   onClick={paste}
-                  className="absolute right-1.5 top-1/2 flex h-9 -translate-y-1/2 items-center rounded-full bg-sand px-3.5 text-sm font-semibold text-cypress hover:bg-line"
+                  className="absolute right-1.5 top-1/2 flex h-9 -translate-y-1/2 items-center rounded-full bg-sand px-3.5 text-sm font-semibold text-link hover:bg-line"
                 >
                   Paste
                 </button>
@@ -154,7 +154,7 @@ export function LinkSourceStep({ source, includeTitles }: { source: HowTo["id"];
             setShowFile((v) => !v);
             setError(null);
           }}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-cypress underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
         >
           {showFile ? "Paste a link instead" : "Have an .ics file instead?"}
         </button>

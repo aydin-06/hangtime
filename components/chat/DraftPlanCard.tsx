@@ -84,7 +84,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
   if (draft.tripSlug) params.set("trip", draft.tripSlug);
 
   return (
-    <div className="self-stretch overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(30,42,38,.06),0_8px_24px_rgba(30,42,38,.08)]">
+    <div className="self-stretch overflow-hidden rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] shadow-[0_1px_2px_rgba(30,42,38,.06),0_8px_24px_rgba(30,42,38,.08)]">
       <div className="bg-sun px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.06em]">Draft plan</div>
       <div className="space-y-3 px-4 pb-4 pt-3.5">
         <div className="space-y-1">
@@ -101,7 +101,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
 
         {posted ? (
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-cypress">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-link">
               <Check className="size-4" aria-hidden /> Posted
             </span>
             <Button type="button" variant="outline" size="sm" onClick={() => setSheetOpen(true)}>
@@ -109,7 +109,7 @@ export function DraftPlanCard({ draft }: { draft: Draft }) {
             </Button>
             <Link
               href={`/plans/${posted.id}`}
-              className="text-sm font-semibold text-cypress underline-offset-4 hover:underline"
+              className="text-sm font-semibold text-link underline-offset-4 hover:underline"
             >
               View plan
             </Link>

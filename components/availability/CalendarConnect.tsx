@@ -121,7 +121,7 @@ export function CalendarConnect({
             const refreshing = busyId === src.id;
             return (
               <li key={src.id} className="card-surface flex items-start gap-3 p-4">
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-cypress">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-link">
                   {src.kind === "feed" ? <Link2 className="size-4" aria-hidden /> : <FileText className="size-4" aria-hidden />}
                 </span>
                 <div className="min-w-0 flex-1">

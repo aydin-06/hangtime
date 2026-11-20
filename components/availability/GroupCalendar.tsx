@@ -224,15 +224,15 @@ export function GroupCalendar({
   );
 }
 
-/** Week / Day. 44 px tall on phones. */
+/** Week / Day, as a segmented control: a deep-sea outline, the chosen side filled deep sea with sunshine text. */
 function ModeSwitch({ mode, onWeek, onDay }: { mode: CalendarMode; onWeek: () => void; onDay: () => void }) {
   const item = (on: boolean) =>
     cn(
-      "flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors duration-150 lg:min-h-9 lg:px-4",
-      on ? "bg-surface text-ink shadow-[0_1px_2px_rgba(30,42,38,.12)]" : "text-muted-foreground hover:text-ink",
+      "flex min-h-11 items-center justify-center px-3.5 font-display text-[0.9375rem] font-semibold transition-colors duration-150 lg:px-4",
+      on ? "bg-ink text-sun" : "bg-surface text-ink hover:bg-sand",
     );
   return (
-    <div role="group" aria-label="Calendar view" className="flex rounded-full bg-sand p-1">
+    <div role="group" aria-label="Calendar view" className="flex overflow-hidden rounded-xl border-2 border-ink">
       <button type="button" aria-pressed={mode === "week"} onClick={onWeek} className={item(mode === "week")}>
         Week
       </button>

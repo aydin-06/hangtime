@@ -115,13 +115,13 @@ export function IdeasSection({
   return (
     <div className="space-y-3">
       {ideas.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-foreground">No ideas yet. What should we do?</p>
+        <p className="rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4 text-sm text-muted-foreground">No ideas yet. What should we do?</p>
       ) : (
         <ul className="space-y-2.5">
           {ideas.map((idea) => {
             const link = safeUrl(idea.url);
             return (
-              <li key={idea.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
+              <li key={idea.id} className="flex gap-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-3.5">
                 <button
                   type="button"
                   aria-pressed={idea.voted}
@@ -143,7 +143,7 @@ export function IdeasSection({
                   </div>
                   {idea.note && <p className="whitespace-pre-wrap text-sm leading-snug">{idea.note}</p>}
                   {link && (
-                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-cypress underline-offset-4 hover:underline">
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 break-all text-sm font-semibold text-link underline-offset-4 hover:underline">
                       <ExternalLink className="size-3.5 shrink-0" aria-hidden /> {link.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)}
                     </a>
                   )}
@@ -171,7 +171,7 @@ export function IdeasSection({
 
       {!readOnly &&
         (adding ? (
-          <form onSubmit={add} className="space-y-3 rounded-2xl border border-line bg-surface p-4" noValidate>
+          <form onSubmit={add} className="space-y-3 rounded-[14px] border-2 border-ink bg-surface shadow-[0_3px_0_var(--line)] p-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="idea-title">Idea</Label>
               <Input id="idea-title" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Sunrise hike, night market…" required autoFocus />

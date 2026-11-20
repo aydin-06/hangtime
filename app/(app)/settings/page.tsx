@@ -45,7 +45,7 @@ export default async function SettingsPage() {
       {profile.is_admin && (
         <Link href="/settings/suggestions" className="card-surface flex items-center justify-between gap-3 p-5 no-underline">
           <span className="flex items-center gap-3">
-            <Lightbulb className="size-5 text-cypress" aria-hidden />
+            <Lightbulb className="size-5 text-link" aria-hidden />
             <span>
               <span className="block text-lg font-semibold">Suggestions inbox</span>
               <span className="block text-sm text-muted-foreground">

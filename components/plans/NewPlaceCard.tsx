@@ -74,7 +74,7 @@ export function NewPlaceCard({
     <section
       id="new-spot"
       aria-labelledby="new-spot-title"
-      className="scroll-mt-20 space-y-3 rounded-[22px] border border-line bg-surface p-4 shadow-[0_2px_10px_rgba(30,42,38,.08)]"
+      className="scroll-mt-20 space-y-3 rounded-[14px] border-2 border-ink bg-surface p-4 shadow-[0_3px_0_var(--line)]"
     >
       <span className="inline-flex rounded-full bg-sun/35 px-2.5 py-1 text-xs font-bold text-ink">New spot</span>
       <h2 id="new-spot-title" className="font-display text-[22px] font-semibold leading-tight">
@@ -164,7 +164,7 @@ export function NewPlaceCard({
             >
               Use this one
             </Button>
-            <Button type="button" variant="ghost" className="h-11 w-full text-cypress" onClick={() => setStep("pin")}>
+            <Button type="button" variant="ghost" className="h-11 w-full text-link" onClick={() => setStep("pin")}>
               None of these, I&apos;ll drop a pin
             </Button>
           </div>
