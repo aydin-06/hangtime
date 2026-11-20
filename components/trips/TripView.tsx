@@ -69,7 +69,7 @@ function LodgingCard({ item, children }: { item: TripItem; children?: React.Reac
 }
 
 /** Everything on a trip's page. Pure presentation: the route loads the data and passes it in. */
-export function TripView({ detail, members, userId, planner, planning, coverUrl, coverControls, now = new Date() }: { detail: TripDetail; members: MemberWithAvatar[]; userId: string; planner: boolean; planning?: React.ReactNode; coverUrl?: string | null; coverControls?: React.ReactNode; now?: Date }) {
+export function TripView({ detail, members, userId, planner, planning, costs, coverUrl, coverControls, now = new Date() }: { detail: TripDetail; members: MemberWithAvatar[]; userId: string; planner: boolean; planning?: React.ReactNode; costs?: React.ReactNode; coverUrl?: string | null; coverControls?: React.ReactNode; now?: Date }) {
   const { trip, items, optedOut, travel, ideas } = detail;
   const status = tripStatus(trip, now);
   const past = status === "past";
@@ -181,6 +181,8 @@ export function TripView({ detail, members, userId, planner, planning, coverUrl,
           )}
         </div>
       </header>
+
+      {costs}
 
       {planning}
 

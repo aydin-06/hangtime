@@ -17,6 +17,7 @@
   --color-terracotta: var(--terracotta);
   --color-terracotta-deep: var(--terracotta-deep);
   --color-sun: var(--sun);
+  --color-palm: var(--palm);
   --color-danger: var(--danger);
 
   /* shadcn semantic tokens mapped onto the brand tokens */
@@ -87,6 +88,7 @@
   /* Concept terracotta, for fills that carry white text and accent text on paper (4.5:1) */
   --terracotta-deep: #c2552d;
   --sun: #f2b84b;
+  --palm: #287a4c;
   --danger: #b5412f;
 
   --background: var(--paper);
@@ -163,6 +165,20 @@
   .page-title {
     font-size: 2.25rem;
   }
+}
+
+/* Section labels: small capitals, followed by a coral wave (components/ui/WaveMark) */
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 /* Soft card depth from the spec */
