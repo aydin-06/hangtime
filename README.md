@@ -133,6 +133,18 @@ The email's wording lives in [`supabase/templates/`](supabase/templates/) and is
 
 **Date picker.** Tapping the date on the group calendar opens a month: tap a week in week view, a day in day view. Plan dots come from the `getPlanDays` action; everything uses Pacific date keys.
 
+## Tide Poster, trip costs and Scrapbook reactions
+
+Migration **`0012_trip_costs_reactions.sql`** adds `trips.currency`, `trip_expenses`, `trip_expense_shares`, `trip_settlements` and `post_reactions`. It is additive and safe to run twice.
+
+**The look.** The tokens in `app/globals.css` keep their names and now hold the Tide Poster values (sand page, shell cards, deep sea ink, sea teal, coral, sunshine, palm). Fonts are Fredoka (headings, buttons, labels; never body text or under 13 px) and Nunito (everything else), with Caveat kept for the Scrapbook's handwriting. Shared parts: outlined cards with a sand under-shadow, the teal button with its coral offset shadow (`components/ui/button.tsx`), segmented controls and chips, `.section-label` + `WaveMark`, the camp `Patch`, and the `PosterStrip` behind the Plan title. Plan colours in `lib/colors.ts` have an `onSolid` text colour (never white on coral). Two small departures that keep text readable: text on coral is `#0C3643` (a shade darker than deep sea, 4.59:1 instead of 4.28:1) and small teal text and links use `--link` (`#0A6B7A`), because plain sea teal is 4.5:1 on the page but 4.0:1 on sand.
+
+**Home.** The poster (`components/home/PosterHeader.tsx`) carries the wordmark, the account button and Greeting C: the date pill and a white greeting with a navy drop shadow, "Good morning/afternoon/evening" by Pacific hour. Under it: how many friends are free tonight (free for two hours in a row between 5 PM and midnight, using the same availability rules as the group calendar) and today's sunset at the group's map centre, from `suncalc` (`lib/sun.ts`, `lib/home-header.ts`).
+
+**Trip costs.** One ledger per trip (`components/trips/CostsSection.tsx`): who paid, how much, and who it is split between (everyone going by default, shares always add up to the cent). Money is whole cents everywhere (`lib/money.ts`). "Settle up" finds the fewest payments (`lib/trips/settle.ts`: an exact subset search over zero-sum groups for up to 16 people, one group beyond that). Writes go only through the database functions, which re-check who may do what. Costs stay open after a trip ends; on an *archived* trip adding, editing and deleting expenses are hidden but "Mark paid" still works. A member who appears in an expense or payment can't be removed until it is deleted (the foreign keys are `on delete restrict`).
+
+**Reactions.** Five emoji (`lib/reactions.ts` is the one list the database check, the buttons and the curation share) on every post and Scrapbook cluster, a who-reacted sheet, and a Home wall badge from three reactions. Counts load in one grouped query per page. "Let Claude arrange" gets each post's reaction count (never who) and, when there are more than 30 posts, a score (`reactions x 2` plus a recency bonus) picks the 30 to send.
+
 ## Calendar import
 
 Members can skip painting their week by importing a Google, Outlook or Apple calendar (My schedule).
