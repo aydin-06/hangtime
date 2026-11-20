@@ -59,14 +59,14 @@ export function PosterHeader({
   me,
   newSuggestions,
   greeting,
-  firstName,
+  name,
   datePill,
 }: {
   appName: string;
   me: { name: string; color: string; avatarUrl?: string | null };
   newSuggestions: number;
   greeting: string;
-  firstName: string;
+  name: string;
   datePill: string;
 }) {
   // On a phone the shell pads itself by the status-bar inset; the poster pulls up under it and grows by it, so the sky
@@ -83,7 +83,7 @@ export function PosterHeader({
       <div className="relative z-10 px-5 pt-[22px] lg:px-8 lg:pt-7">
         <p className="inline-block rounded-full bg-ink px-2.5 py-[5px] text-xs font-extrabold uppercase tracking-[0.14em] text-sun">{datePill}</p>
         <h1 className="mt-2 font-display text-[1.875rem] font-bold leading-[1.05] text-white [text-shadow:4px_4px_0_var(--ink)] min-[360px]:text-4xl">
-          {greeting}, {firstName}
+          {greeting}, {name}
         </h1>
       </div>
     </header>

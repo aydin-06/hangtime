@@ -39,3 +39,9 @@ export function tonightLine(freeCount: number, sunset: Date | null, now: Date): 
   const base = freeCount <= 0 ? "Nobody's free tonight yet" : freeCount === 1 ? "1 friend is free tonight" : `${freeCount} friends are free tonight`;
   return sunset && now < sunset ? `${base}, and the sun sets at ${fmtSunset(sunset)}.` : `${base}.`;
 }
+
+/** The name the greeting uses: the last word of the display name ("Always Aroused Aydin" is "Aydin"). */
+export function greetingName(displayName: string): string {
+  const words = displayName.trim().split(/\s+/).filter(Boolean);
+  return words[words.length - 1] ?? "";
+}

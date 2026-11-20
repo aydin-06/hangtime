@@ -11,9 +11,8 @@ import { WaveMark } from "@/components/ui/WaveMark";
 import { Wall } from "@/components/wall/Wall";
 import { requireMember } from "@/lib/auth";
 import { countNewSuggestions, getAvailabilityData, getGroup, getMembers, getPlaces, getPlans, getTripSummaries } from "@/lib/data";
-import { datePillText, friendsFreeTonight, greetingFor, tonightLine } from "@/lib/home-header";
+import { datePillText, friendsFreeTonight, greetingFor, greetingName, tonightLine } from "@/lib/home-header";
 import { publicEnv } from "@/lib/env";
-import { firstName } from "@/lib/scrapbook";
 import { sunsetToday } from "@/lib/sun";
 import { addDaysKey, ptDateKey, ptToDate } from "@/lib/time";
 import { tripStatus } from "@/lib/trips";
@@ -49,7 +48,7 @@ export default async function HomePage() {
         me={{ name: profile.display_name, color: profile.color, avatarUrl: me?.avatarUrl ?? null }}
         newSuggestions={newSuggestions}
         greeting={greetingFor(now)}
-        firstName={firstName(profile.display_name)}
+        name={greetingName(profile.display_name)}
         datePill={datePillText(now)}
       />
 
