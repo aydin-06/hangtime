@@ -1,3 +1,37 @@
+> **Provenance:** This repository was copied by Claude (Anthropic's Claude Code) from the private `thornless-web/hangtime` repository on the `thornless-web` GitHub account into this account, at Aydin's request. It was built by Aydin working with Claude Code; most commits are co-authored by Claude.
+
+# Hangtime
+
+A private, invite-only web app for a friend group of about 10 people that answers one question: **who is free, when, and where should we go?**
+
+## Overview
+
+- **Group availability:** each member enters a recurring weekly busy grid, one-off conflicts, or imports a calendar (iCal link, or a screenshot read by a vision model). The app merges everyone's free time into a heatmap and "best times" tiles.
+- **Map:** meetup places and a home pin per member (Leaflet + OpenStreetMap), with place search, categories, and walk-time ranking.
+- **Plans:** proposed hangouts with In / Maybe / Out RSVPs that confirm themselves when enough people are in, plus a one-tap WhatsApp share.
+- **Ask:** a chat assistant with 11 server-side tools that query the group's real data (free windows, places, plans, trips) and drafts a plan the user can post. The tools never return busy labels or home coordinates.
+- **Scrapbook and wall:** photo/video posts, an admin-arranged collage wall, and reactions.
+- **Trips:** per-trip pages with itinerary, lodging, ideas with votes, planning meetings, an approval flow for edits, and expense splitting with settle-up.
+
+## What I built
+
+- **Next.js 16 (App Router, strict TypeScript) on Vercel** with about 31 pages and server actions, backed by **Supabase** (Postgres, Auth, Storage).
+- **Database security:** 12 migrations and 81 row-level-security policies. Members, trip planners and admins get different rights, enforced in the database rather than only in the UI.
+- **Passwordless sign-in** with one-time codes (no links to click, so email scanners can't use them up) and an invite-code join flow where the first member becomes admin.
+- **AI assistant** built on the Vercel AI SDK with an OpenAI-compatible provider, tool calling, per-user rate limits, and a drafted-plan card the user confirms before anything is posted.
+- **Privacy-minded media handling:** private storage bucket, signed URLs that expire after an hour, browser-side image resizing, and upload size/duration limits.
+- **Testing:** 42 Vitest test files covering availability merging, scheduling, geocoding, trip costs and settlement, and more.
+
+## Tech stack
+
+Next.js 16 · React · TypeScript · Supabase (Postgres, RLS, Auth, Storage) · Tailwind + shadcn/ui · Vercel AI SDK · Leaflet · Vitest · Vercel
+
+## Status
+
+Built for one friend group; not a public product. Setup instructions follow below.
+
+---
+
 # Hangtime
 
 A private, invite-only web app for one friend group of about 10 people. It answers one question: **who is free, when, and where should we go.**
